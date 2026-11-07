@@ -10,7 +10,11 @@ $manifest = Get-Content (Join-Path $ProjectRoot $ModelConfig.manifest) -Raw | Co
 foreach ($entry in $manifest) {
     $path = Join-Path $ModelDirectory $entry.path
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing: $path" }
-    if ((Get-Item -LiteralPath $path).Length -ne $entry.size) { throw "Incorrect size: $path" }
+    # FileInfo.Length can describe the reparse point instead of its target.
+    # Open the file so a relocated artifact is checked through its link.
+    $stream = [IO.File]::OpenRead($path)
+    try { $length = $stream.Length } finally { $stream.Dispose() }
+    if ($length -ne $entry.size) { throw "Incorrect size: $path" }
     if ($Sha256 -and (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.sha256) {
         throw "SHA256 mismatch: $path"
     }

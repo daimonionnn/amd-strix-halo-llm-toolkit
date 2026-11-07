@@ -51,6 +51,12 @@ with an adaptive draft cap of seven and vision enabled. This configuration is
 running and passed text/image checks and three near-limit synthetic prompts.
 The original runtime is preserved as a 32K AR fallback.
 
+The ngram shard now resides on C: (Samsung 980 PRO), linked from its original
+D: filename. Other weights remain on D:. Repeating the same benchmark showed
+no overall throughput improvement; see [SSD comparison](docs/NGRAM-SSD-RESULTS.md).
+The [instrumented A/B/A follow-up](docs/NGRAM-SSD-ABA-RESULTS.md) found near-equal
+throughput and no sustained C: disk contention in this cached workload.
+
 ```powershell
 .\windows\Test-Model.ps1
 .\windows\Stop-Model.ps1

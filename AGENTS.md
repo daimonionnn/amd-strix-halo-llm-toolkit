@@ -26,6 +26,11 @@ Read README.md, the relevant platform README and docs/HANDOFF.md before changes.
   See docs/BUILD-WDDM.md for build evidence and reproduction.
   Preserve the original v0.31.0 runtime and 32K AR fallback. Linux GPU support
   remains unvalidated. Always distinguish configured defaults from live state.
+- The Windows Flash-Next fourth shard is now a native file symbolic link from
+  D: to C:/Models/Qwen3.8-Flash-Next/ngram/ on the Samsung 980 PRO. Its original
+  D: file is retained with a .kingston-backup suffix. Other artifacts remain on
+  D:. File verification must check the opened target length, not link length.
+  See docs/NGRAM-SSD-RESULTS.md. Do not assume this Windows link works on Linux.
 - Do not move or commit runtime binaries, model weights, downloads or raw logs.
   The current Windows server may be using the ignored root runtime/ directory.
 - Resolve project paths from script locations, not the caller's working directory.

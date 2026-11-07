@@ -2,6 +2,11 @@
 
 Latest measured results: [Windows, November 7, 2026](BENCHMARK-2026-11-07.md).
 
+Follow-up: [ngram storage on Kingston D: versus Samsung C:](NGRAM-SSD-RESULTS.md).
+
+Further check: [instrumented A/B/A sequence](NGRAM-SSD-ABA-RESULTS.md), with
+disk queues/latency, process I/O, paging counters and ADLX GPU telemetry.
+
 Select a run profile with `--profile <key>`. New runs are stored under
 `logs/benchmarks/<profile>/<UTC timestamp>/` and record the resolved model and
 engine configuration plus actual server properties. Defaults adapt to the

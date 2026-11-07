@@ -134,7 +134,11 @@ def main():
         save(folder / f"{label}.request.json", payload)
         print(f"START {label}: {len(prompt):,} characters, output cap {max_tokens}", flush=True)
         started = time.monotonic()
-        future = pool.submit(request_json, base + "/v1/chat/completions", payload)
+        started_timestamp = time.time()
+        def timed_request():
+            response = request_json(base + "/v1/chat/completions", payload)
+            return response, time.time()
+        future = pool.submit(timed_request)
         samples = []
         while not future.done():
             try:
@@ -148,7 +152,8 @@ def main():
             time.sleep(1)
         wall = time.monotonic() - started
         try:
-            response = future.result()
+            response, completed_timestamp = future.result()
+            wall = completed_timestamp - started_timestamp
         except Exception as error:
             save(folder / f"{label}.error.json", {"error": str(error), "wall_seconds": wall, "samples": samples})
             raise
@@ -159,6 +164,7 @@ def main():
         prefill_ms = gufo.get("prefill_ms", 0)
         cached = usage.get("cached_tokens", 0)
         row = {"workload": name, "kind": kind, "trial": trial,
+               "started_timestamp": started_timestamp, "completed_timestamp": completed_timestamp,
                "prompt_tokens": usage["prompt_tokens"], "completion_tokens": usage["completion_tokens"],
                "prefilled_tokens": gufo.get("prefill_tokens"), "cached_tokens": cached,
                "prefill_tps": usage.get("prompt_tokens_per_second"), "tg_tps": usage.get("completion_tokens_per_second"),
