@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fa" />
+    <title>Halo / Local intelligence</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app">
+
+      <main class="workspace" id="overview">
+        <header class="topbar">
+          <div class="breadcrumb">
+            Workspace <span>/</span> <strong>Overview</strong>
+          </div>
+          <div class="top-actions">
+            <span class="connection" id="connection"><i></i> Connecting</span
+            ><button
+              class="icon-button"
+              id="settings-button"
+              title="Chat settings"
+              aria-label="Chat settings"
+            >
+              ⚙
+            </button>
+          </div>
+        </header>
+        <div class="content">
+          <section class="chat-panel" id="chat" aria-label="Local chat">
+            <header class="chat-header">
+              <div>
+                <span class="chat-icon">✳</span>
+                <div>
+                  <h2>Local chat</h2>
+                  <p id="chat-model">Connecting to model</p>
+                </div>
+              </div>
+              <button
+                class="icon-button"
+                id="clear-chat"
+                title="Clear this chat"
+                aria-label="Clear this chat"
+              >
+                ↺
+              </button>
+            </header>
+            <div class="chat-mode">
+              <span><i></i> On this device</span
+              ><button id="chat-settings">Adjust parameters ↗</button>
+            </div>
+            <div
+              class="messages"
+              id="messages"
+              aria-live="polite"
+              aria-relevant="additions text"
+            >
+              <div class="chat-welcome" id="chat-welcome">
+                <div class="welcome-orb">✳</div>
+                <h3>What will we build today?</h3>
+                <p>Your model. Your data.<br />Start with a message below.</p>
+                <button
+                  class="suggestion"
+                  data-prompt="Briefly explain mixture of experts in language models."
+                >
+                  Explain mixture of experts <span>↗</span></button
+                ><button
+                  class="suggestion"
+                  data-prompt="Write a short Python function that verifies a file SHA256 in chunks."
+                >
+                  Write a Python function <span>↗</span>
+                </button>
+              </div>
+            </div>
+            <div id="chat-error" class="chat-error" hidden></div>
+            <div id="attachments" class="attachments" hidden></div>
+            <form id="chat-form" class="composer">
+              <label class="sr-only" for="prompt"
+                >Message for the local model</label
+              ><textarea
+                id="prompt"
+                rows="2"
+                placeholder="Write a message…"
+              ></textarea>
+              <div class="composer-bottom">
+                <input id="image-input" class="sr-only" type="file" accept="image/png,image/jpeg" multiple />
+                <button id="attach-image" type="button" class="attachment-button" title="Attach PNG/JPEG images" aria-label="Attach images" disabled>＋</button>
+                <span id="chat-status"
+                  >Enter to send · Shift + Enter for a new line</span
+                ><button
+                  id="send-button"
+                  type="submit"
+                  title="Send message"
+                  aria-label="Send message"
+                >
+                  ↑</button
+                ><button
+                  id="stop-button"
+                  type="button"
+                  title="Stop this response"
+                  aria-label="Stop this response"
+                  hidden
+                >
+                  ■
+                </button>
+              </div>
+            </form>
+            <div class="chat-disclaimer">
+              Responses may contain errors. Chat is stored only in this browser.
+            </div>
+          </section>
+          <section class="monitor">
+            <div class="page-heading">
+              <div>
+                <div class="eyebrow">LOCAL INTELLIGENCE</div>
+                <h1>Everything in view<span>.</span></h1>
+                <p>Your model, performance and hardware at a glance.</p>
+              </div>
+              <div class="live-label"><i></i> LIVE <span>1 s</span></div>
+            </div>
+            <div class="status-strip">
+              <span id="phase" class="phase">Waiting for server</span
+              ><span id="status-detail">Connecting global metrics…</span
+              ><span
+                class="all-clients"
+                title="Global engine metrics include chat and external API requests."
+                >◉ All clients</span
+              >
+            </div>
+            <div id="monitor-error" class="notice" hidden></div>
+            <section class="metrics-grid" aria-label="Model performance">
+              <div class="metric-card">
+                <div class="metric-label">
+                  <span class="metric-icon amber">↗</span> Prefill
+                </div>
+                <div class="metric-value">
+                  <span id="prefill">—</span><small>tok/s</small>
+                </div>
+                <div class="metric-foot">last finished request</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">
+                  <span class="metric-icon mint">≋</span> Generation · TG
+                </div>
+                <div class="metric-value">
+                  <span id="decode">—</span><small>tok/s</small>
+                </div>
+                <div class="metric-foot">last finished request</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">
+                  <span class="metric-icon blue">▤</span> Context
+                </div>
+                <div class="metric-value">
+                  <span id="context">—</span><small>tokens</small>
+                </div>
+                <div class="metric-foot" id="context-foot">
+                  capacity per session
+                </div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">
+                  <span class="metric-icon violet">◷</span> First token
+                </div>
+                <div class="metric-value">
+                  <span id="ttft">—</span><small>ms</small>
+                </div>
+                <div class="metric-foot">TTFT of the latest logged request</div>
+              </div>
+            </section>
+            <section class="panel performance-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Live throughput</h2>
+                  <p>Live token throughput across all API requests</p>
+                </div>
+                <span class="time-window">LAST 3 MIN</span>
+              </div>
+              <div class="charts">
+                <div class="chart-block">
+                  <div class="chart-heading">
+                    <span><i class="legend amber-bg"></i> Prefill</span
+                    ><strong id="prefill-live">0 <small>tok/s</small></strong>
+                  </div>
+                  <canvas
+                    id="prefill-chart"
+                    role="img"
+                    aria-label="Live prefill throughput over the last three minutes"
+                  ></canvas>
+                  <div class="chart-axis">
+                    <span>−3 min</span><span id="prefill-hover">now</span>
+                  </div>
+                </div>
+                <div class="chart-block">
+                  <div class="chart-heading">
+                    <span><i class="legend mint-bg"></i> Generation</span
+                    ><strong id="decode-live">0 <small>tok/s</small></strong>
+                  </div>
+                  <canvas
+                    id="decode-chart"
+                    role="img"
+                    aria-label="Live generation throughput over the last three minutes"
+                  ></canvas>
+                  <div class="chart-axis">
+                    <span>−3 min</span><span id="decode-hover">now</span>
+                  </div>
+                </div>
+              </div>
+              <div class="panel-note">
+                Charts show averages over the monitoring interval. Exact request rates appear in the cards above.
+              </div>
+            </section>
+            <section class="panel hardware-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Hardware</h2>
+                  <p>System metrics in real time</p>
+                </div>
+                <span class="soft-tag">UMA</span>
+              </div>
+              <div class="resources">
+                <div class="resource">
+                  <div class="resource-head">
+                    <span>CPU</span><strong id="cpu">—</strong>
+                  </div>
+                  <progress
+                    id="cpu-bar"
+                    max="100"
+                    value="0"
+                    aria-label="CPU utilization"
+                  ></progress>
+                  <div class="resource-sub" id="cpu-sub">
+                    system utilization
+                  </div>
+                </div>
+                <div class="resource">
+                  <div class="resource-head">
+                    <span>System RAM</span><strong id="ram">—</strong>
+                  </div>
+                  <progress
+                    id="ram-bar"
+                    max="100"
+                    value="0"
+                    aria-label="System RAM usage"
+                  ></progress>
+                  <div class="resource-sub" id="ram-sub">
+                    memory visible to the operating system
+                  </div>
+                </div>
+                <div class="resource">
+                  <div class="resource-head">
+                    <span>GPU</span><strong id="gpu">—</strong>
+                  </div>
+                  <progress
+                    id="gpu-bar"
+                    class="gpu-progress"
+                    max="100"
+                    value="0"
+                    aria-label="GPU utilization"
+                  ></progress>
+                  <div class="resource-sub" id="gpu-sub">
+                    waiting for GPU counters
+                  </div>
+                </div>
+                <div class="resource">
+                  <div class="resource-head">
+                    <span>GPU memory</span><strong id="gpu-memory">—</strong>
+                  </div>
+                  <div class="memory-split">
+                    <span
+                      ><i class="legend mint-bg"></i> Dedicated
+                      <b id="gpu-dedicated">—</b></span
+                    ><span
+                      ><i class="legend blue-bg"></i> Shared
+                      <b id="gpu-shared">—</b></span
+                    >
+                  </div>
+                  <div class="resource-sub">
+                    driver accounting · all GPU processes
+                  </div>
+                </div>
+              </div>
+              <div class="panel-note">
+                RAM and GPU share physical memory. These readings should not be added together.
+              </div>
+            </section>
+            <section class="panel activity-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>
+                    Model activity
+                    <span class="small-count" id="activity-count">0</span>
+                  </h2>
+                  <p>Chat, Hermes and other clients connected to the inference server</p>
+                </div>
+                <span class="soft-tag" id="queue">0 queued</span>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>REQUEST</th>
+                      <th>TOKENS IN → OUT</th>
+                      <th>PREFILL</th>
+                      <th>TG</th>
+                      <th>TTFT</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activity-body"></tbody>
+                </table>
+                <div class="empty-activity" id="empty-activity">
+                  Finished requests appear here with their performance. Detailed history comes from local engine logs.
+                </div>
+              </div>
+              <div class="panel-note" id="activity-note">
+                Global metrics come directly from the API; local logs provide request history.
+              </div>
+            </section>
+            <footer class="monitor-footer">
+              <span>HALO TOOLKIT <i>·</i> local on your hardware</span
+              ><button id="copy-api" class="text-button">
+                API :18080 <span>↗</span>
+              </button>
+            </footer>
+          </section>
+
+        </div>
+      </main>
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Halo home"
+          ><span class="brand-mark">h<span>↗</span></span
+          ><span>halo<span class="brand-dot">.</span></span></a
+        >
+        <div class="section-label">WORKSPACE</div>
+        <a class="nav-item selected" href="#overview"
+          ><span>◫</span> Overview <span class="nav-live">LIVE</span></a
+        >
+        <a class="nav-item" href="#chat"><span>◌</span> Local chat</a>
+        <button class="nav-item" id="settings-nav">
+          <span>⚙</span> Chat settings
+        </button>
+        <div class="sidebar-model">
+          <span class="section-label">ACTIVE MODEL</span>
+          <div class="model-orb" id="model-orb">M</div>
+          <strong id="sidebar-model">Inference model</strong><span id="sidebar-profile">Connecting</span>
+          <div class="quant-tag" id="sidebar-quant">—</div>
+          <p id="sidebar-mode">Engine · checking status</p>
+        </div>
+        <div class="sidebar-bottom">
+          <span class="hardware-icon">▦</span>
+          <div>
+            <strong>AMD Strix Halo</strong><span>128 GiB · unified memory</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <dialog id="settings-dialog">
+      <form id="settings-form">
+        <div class="drawer-heading">
+          <div>
+            <div class="eyebrow">YOUR CHAT</div>
+            <h2>Generation parameters</h2>
+          </div>
+          <button
+            class="icon-button"
+            type="button"
+            id="close-settings"
+            aria-label="Close settings"
+          >
+            ×
+          </button>
+        </div>
+        <p class="settings-intro">
+          These settings apply to this chat. Hermes and other clients use their own parameters.
+        </p>
+        <label class="toggle-row"
+          ><span
+            ><strong>Thinking</strong
+            ><small>Show reasoning as it streams</small></span
+          ><input
+            id="thinking-setting"
+            name="thinking"
+            type="checkbox" /></label
+        ><label
+          >Reasoning effort<select name="reasoning_effort">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="xhigh">Extra high</option>
+          </select></label
+        >
+        <div class="settings-grid">
+          <label
+            >Temperature<input
+              name="temperature"
+              type="number"
+              min="0"
+              max="2"
+              step="0.05"
+              required
+            /><small>0 = deterministic · 1 = more creative</small></label
+          ><label
+            >Top P<input
+              name="top_p"
+              type="number"
+              min="0"
+              max="1"
+              step="0.05"
+              required /></label
+          ><label
+            >Top K<input
+              name="top_k"
+              type="number"
+              min="0"
+              max="500"
+              step="1"
+              required /></label
+          ><label
+            >Maximum output tokens<input
+              name="max_tokens"
+              type="number"
+              min="1"
+              max="32768"
+              step="1"
+              required
+            /><small>includes reasoning tokens</small></label
+          >
+        </div>
+        <div class="server-settings">
+          <div class="section-label">LOADED SERVER</div>
+          <div>
+            <span>Context per session</span
+            ><strong id="settings-context">—</strong>
+          </div>
+          <div>
+            <span>Sessions</span><strong id="settings-sessions">—</strong>
+          </div>
+          <div>
+            <span>Speculative decoding</span
+            ><strong id="settings-mtp">—</strong>
+          </div>
+          <div><span>Image understanding</span><strong id="settings-vision">—</strong></div>
+          <p>
+            Change context, MTP and session count in the profile before restarting the inference server.
+          </p>
+        </div>
+        <div class="settings-actions">
+          <button type="button" class="secondary-button" id="reset-settings">
+            Reset</button
+          ><button type="submit" class="primary-button">
+            Save settings
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>

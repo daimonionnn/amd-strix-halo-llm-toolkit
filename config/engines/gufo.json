@@ -1,0 +1,22 @@
+{
+  "id": "gufo",
+  "name": "Gufo",
+  "adapter": "gufo",
+  "upstream": {
+    "version": "v0.31.0",
+    "repository": "https://github.com/gufo-org/gufo.git",
+    "commit": "be7bd3be303f6d0f6c24f8ef544d0798b4281684",
+    "windows_zip_sha256": "0929065dec656b0f0e799d6617d102cc12edb313a2923a20c846b9adc77f4317"
+  },
+  "platforms": {
+    "windows": {
+      "binary": "runtime/gufo-v0.31.0-wddm/gufo.exe",
+      "engine_version": "0.31.0-wddm.1",
+      "build_manifest": "config/builds/gufo-wddm.json"
+    },
+    "linux": {
+      "binary": "runtime/linux/gufo/bin/gufo",
+      "engine_version": "v0.31.0"
+    }
+  }
+}

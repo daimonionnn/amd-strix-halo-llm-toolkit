@@ -1,0 +1,13 @@
+{
+  "id": "Qwen3.8-Flash-Next",
+  "repository": "unsloth/Qwen3.8-Flash-Next-GGUF",
+  "revision": "d96201194f103c906994f283f504209dc8d2a10c",
+  "quantization": "UD-Q4_K_XL",
+  "target": "UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf",
+  "mtp": "MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "vision": "mmproj-BF16.gguf",
+  "manifest": "models/qwen3.8-flash-next/manifest.json",
+  "downloader": "huggingface_hub==2.4.0",
+  "key": "qwen3.8-flash-next-ud-q4-k-xl",
+  "name": "Qwen3.8 Flash Next"
+}

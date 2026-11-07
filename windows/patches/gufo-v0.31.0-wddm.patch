@@ -1,0 +1,275 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2ccc787..234bf09 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -221,6 +221,9 @@ add_subdirectory(src/cache)
+ if (ENGINE_ENABLE_HIP)
+   add_library(gufo_hip_host STATIC src/core/hip/host_allocations.cpp)
+   target_link_libraries(gufo_hip_host PUBLIC hip::host gufo_platform)
++  if (WIN32)
++    target_sources(gufo_hip_host PRIVATE src/core/platform/device_memory.cpp)
++  endif()
+   # HIP loads ROCr through libamdhip64's own RUNPATH, so a build tree runs
+   # the unpatched runtime unless LD_LIBRARY_PATH names the patched one (the
+   # Nix package wraps `gufo` for this). With GUFO_ROCR_LIBRARY_DIR (the Nix
+@@ -1124,6 +1127,11 @@ endfunction()
+   set_tests_properties(allocation_benchmark_test PROPERTIES
+     LABELS "gpu;hip;gfx1151;diagnostics;allocation;opt-c091")
+ 
++  if (WIN32)
++    add_executable(gguf_tensorless_windows_test tests/core/gguf_tensorless_windows_test.cpp)
++    target_link_libraries(gguf_tensorless_windows_test PRIVATE gufo_core)
++    add_test(NAME gguf_tensorless_windows_test COMMAND gguf_tensorless_windows_test)
++  endif()
+   # the prefetch fixture uses mkstemp and mmap
+   if (NOT WIN32)
+   add_executable(gguf_reader_test tests/core/gguf_reader_test.cpp)
+diff --git a/src/core/platform/CMakeLists.txt b/src/core/platform/CMakeLists.txt
+index 3955cef..7d628f2 100644
+--- a/src/core/platform/CMakeLists.txt
++++ b/src/core/platform/CMakeLists.txt
+@@ -25,7 +25,7 @@ if (WIN32)
+   # WinSock (net), process memory counters (logging), BCrypt and the registry
+   # (os_info). The leaf owns them so every project adding it links them,
+   # including the platform-only build and the isolated extension fixture.
+-  set(GUFO_PLATFORM_LIBS ws2_32 iphlpapi bcrypt advapi32)
++  set(GUFO_PLATFORM_LIBS ws2_32 iphlpapi bcrypt advapi32 dxgi)
+   set(GUFO_PLATFORM_LIBS ${GUFO_PLATFORM_LIBS} PARENT_SCOPE)
+   target_link_libraries(gufo_platform PUBLIC ${GUFO_PLATFORM_LIBS})
+ endif()
+diff --git a/src/core/platform/device_memory.cpp b/src/core/platform/device_memory.cpp
+new file mode 100644
+index 0000000..23e6fef
+--- /dev/null
++++ b/src/core/platform/device_memory.cpp
+@@ -0,0 +1,81 @@
++// Windows implementation of gufo::platform::DeviceMemoryInfo; see the header.
++
++#include "src/core/platform/device_memory.hpp"
++
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#include <dxgi1_6.h>
++#include <windows.h>
++
++#include <cstring>
++#include <cstdio>
++#include <mutex>
++
++namespace gufo::platform {
++namespace {
++
++/// The DXGI adapter behind the current HIP device, or null.
++IDXGIAdapter3* AdapterForCurrentDevice() {
++  int device = 0;
++  hipDeviceProp_t properties{};
++  if (hipGetDevice(&device) != hipSuccess ||
++      hipGetDeviceProperties(&properties, device) != hipSuccess) {
++    return nullptr;
++  }
++  LUID luid{};
++  static_assert(sizeof(luid) == sizeof(properties.luid));
++  std::memcpy(&luid, properties.luid, sizeof(luid));
++  IDXGIFactory4* factory = nullptr;
++  if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory4),
++                                reinterpret_cast<void**>(&factory)))) {
++    return nullptr;
++  }
++  IDXGIAdapter3* adapter = nullptr;
++  (void)factory->EnumAdapterByLuid(luid, __uuidof(IDXGIAdapter3),
++                                   reinterpret_cast<void**>(&adapter));
++  factory->Release();
++  return adapter;
++}
++
++}  // namespace
++
++hipError_t DeviceMemoryInfo(std::size_t* free_bytes,
++                            std::size_t* total_bytes) noexcept {
++  const hipError_t status = hipMemGetInfo(free_bytes, total_bytes);
++  if (status != hipSuccess) {
++    return status;
++  }
++  // Resolved once: the adapter of a process's HIP device does not change.
++  static IDXGIAdapter3* const adapter = AdapterForCurrentDevice();
++  if (adapter == nullptr) {
++    return status;
++  }
++  DXGI_QUERY_VIDEO_MEMORY_INFO local{};
++  DXGI_QUERY_VIDEO_MEMORY_INFO shared{};
++  if (FAILED(adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL,
++                                           &local)) ||
++      FAILED(adapter->QueryVideoMemoryInfo(
++          0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &shared))) {
++    return status;
++  }
++  const auto available = [](const DXGI_QUERY_VIDEO_MEMORY_INFO& info) {
++    return info.Budget > info.CurrentUsage ? info.Budget - info.CurrentUsage
++                                           : 0;
++  };
++  static std::once_flag reported;
++  std::call_once(reported, [&] {
++    std::fprintf(stderr,
++        "[memory] source=wddm hip_free_bytes=%zu local_budget_bytes=%llu "
++        "local_usage_bytes=%llu shared_budget_bytes=%llu shared_usage_bytes=%llu\n",
++        *free_bytes, static_cast<unsigned long long>(local.Budget),
++        static_cast<unsigned long long>(local.CurrentUsage),
++        static_cast<unsigned long long>(shared.Budget),
++        static_cast<unsigned long long>(shared.CurrentUsage));
++  });
++  *free_bytes = static_cast<std::size_t>(available(local) + available(shared));
++  *total_bytes = static_cast<std::size_t>(local.Budget + shared.Budget);
++  return hipSuccess;
++}
++
++}  // namespace gufo::platform
+diff --git a/src/core/platform/device_memory.hpp b/src/core/platform/device_memory.hpp
+new file mode 100644
+index 0000000..68fbec9
+--- /dev/null
++++ b/src/core/platform/device_memory.hpp
+@@ -0,0 +1,32 @@
++#ifndef GUFO_CORE_PLATFORM_DEVICE_MEMORY_HPP_
++#define GUFO_CORE_PLATFORM_DEVICE_MEMORY_HPP_
++
++// hipMemGetInfo with correct numbers on Windows.
++//
++// On a Windows UMA APU the HIP runtime double-counts every allocation beyond
++// the BIOS dedicated carve-out: with 77 GiB allocated on a 128 GB Strix Halo
++// (64 GB carve-out) it reports 8.6 GiB free while WDDM's budget still has
++// 33.6 GiB, and "free" reaches zero at 82 GiB although allocations succeed
++// well past 100 GiB. Gufo sizes its session state from free memory, so on
++// Windows the answer comes from the process's WDDM video-memory budget
++// (DXGI QueryVideoMemoryInfo, adapter matched by the HIP device LUID).
++
++#include <hip/hip_runtime.h>
++
++#include <cstddef>
++
++namespace gufo::platform {
++
++#ifdef _WIN32
++hipError_t DeviceMemoryInfo(std::size_t* free_bytes,
++                            std::size_t* total_bytes) noexcept;
++#else
++inline hipError_t DeviceMemoryInfo(std::size_t* free_bytes,
++                                   std::size_t* total_bytes) noexcept {
++  return hipMemGetInfo(free_bytes, total_bytes);
++}
++#endif
++
++}  // namespace gufo::platform
++
++#endif  // GUFO_CORE_PLATFORM_DEVICE_MEMORY_HPP_
+diff --git a/src/models/qwen38_flash_next/kernels/rocm/executor.cpp b/src/models/qwen38_flash_next/kernels/rocm/executor.cpp
+index 94f101b..a3991ae 100644
+--- a/src/models/qwen38_flash_next/kernels/rocm/executor.cpp
++++ b/src/models/qwen38_flash_next/kernels/rocm/executor.cpp
+@@ -1,4 +1,5 @@
+ #include "src/models/qwen38_flash_next/kernels/rocm/executor.hpp"
++#include "src/core/platform/device_memory.hpp"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -243,7 +244,7 @@ public:
+                           std::uint64_t reserved = 0) const {
+     std::size_t free = 0;
+     std::size_t total = 0;
+-    if (hipMemGetInfo(&free, &total) != hipSuccess)
++    if (gufo::platform::DeviceMemoryInfo(&free, &total) != hipSuccess)
+       return false;
+     return free >= bytes && free - bytes + reserved >= reserve_;
+   }
+diff --git a/src/models/qwen38_flash_next/runner.cpp b/src/models/qwen38_flash_next/runner.cpp
+index d2f42de..c2b2dbf 100644
+--- a/src/models/qwen38_flash_next/runner.cpp
++++ b/src/models/qwen38_flash_next/runner.cpp
+@@ -2,6 +2,8 @@
+ 
+ #if defined(ENGINE_ENABLE_HIP)
+ 
++#include "src/core/platform/device_memory.hpp"
++
+ #include <algorithm>
+ #include <chrono>
+ #include <cstddef>
+@@ -303,7 +305,7 @@ public:
+     std::size_t free_bytes = 0;
+     std::size_t total_bytes = 0;
+     std::optional<std::size_t> capacity;
+-    if (hipMemGetInfo(&free_bytes, &total_bytes) == hipSuccess) {
++    if (gufo::platform::DeviceMemoryInfo(&free_bytes, &total_bytes) == hipSuccess) {
+       const auto deferred = model_->DeferredScratchBytes();
+       capacity = free_bytes > deferred ? free_bytes - deferred : 0;
+     }
+@@ -851,7 +853,7 @@ std::shared_ptr<ext::TextModelRunner> CreateQwenFlashNextTextRunner(
+   // until the configured sessions fit, rather than refusing a session count
+   // the ordinary verifier width fits.
+   if (std::size_t free_bytes = 0, total_bytes = 0;
+-      use_mtp && hipMemGetInfo(&free_bytes, &total_bytes) == hipSuccess) {
++      use_mtp && gufo::platform::DeviceMemoryInfo(&free_bytes, &total_bytes) == hipSuccess) {
+     const std::size_t sessions =
+         std::max<std::size_t>(options.session_count, 1);
+     for (std::uint32_t rows = rocm::Executor::kWideRows;; rows -= 8) {
+diff --git a/tests/core/gguf_tensorless_windows_test.cpp b/tests/core/gguf_tensorless_windows_test.cpp
+new file mode 100644
+index 0000000..5bd23f9
+--- /dev/null
++++ b/tests/core/gguf_tensorless_windows_test.cpp
+@@ -0,0 +1,55 @@
++// Portable adaptation of TestTensorlessFirstShard in gguf_reader_test.cpp.
++#include "tests/fixtures/gguf_builder.hpp"
++#include <chrono>
++#include <filesystem>
++#include <fstream>
++#include <iostream>
++#include <stdexcept>
++
++int main() {
++  using gufo::test_fixture::GgufBuilder;
++  const auto folder = std::filesystem::temp_directory_path() /
++      ("gufo-tensorless-" + std::to_string(
++          std::chrono::steady_clock::now().time_since_epoch().count()));
++  const auto first_path = folder / "model-00001-of-00002.gguf";
++  const auto second_path = folder / "model-00002-of-00002.gguf";
++  std::filesystem::create_directory(folder);
++  int result = 0;
++  try {
++    GgufBuilder first;
++    first.AddMetadataUint32("split.no", 0);
++    first.AddMetadataUint32("split.count", 2);
++    first.AddMetadataInt32("split.tensors.count", 1);
++    first.AddMetadataString("general.architecture", "qwen35");
++    auto bytes = first.Build(0);
++    while (!bytes.empty() && bytes.back() == 0) bytes.pop_back();
++    if (bytes.size() % 32 == 0) throw std::runtime_error("Fixture must be unaligned");
++    GgufBuilder second;
++    second.AddMetadataUint32("split.no", 1);
++    second.AddMetadataUint32("split.count", 2);
++    second.AddMetadataInt32("split.tensors.count", 1);
++    second.AddTensor("token_embd.weight", {32, 4}, gufo::core::GgmlType::kQ8_0, 0);
++    const auto write = [](const auto& path, const auto& contents) {
++      std::ofstream file(path, std::ios::binary);
++      file.write(reinterpret_cast<const char*>(contents.data()), contents.size());
++      if (!file) throw std::runtime_error("Fixture write failed");
++    };
++    write(first_path, bytes);
++    write(second_path, second.Build(0));
++    std::string error;
++    const auto reader = gufo::core::GgufReader::OpenFile(first_path, &error);
++    if (!reader || reader->GetTensorCount() != 1 ||
++        !reader->FindTensor("token_embd.weight"))
++      throw std::runtime_error("Tensorless split failed: " + error);
++    if (gufo::core::GgufReader::OpenMemory(bytes.data(), 12, &error))
++      throw std::runtime_error("Truncated header unexpectedly accepted");
++    std::cout << "PASS: unpadded metadata shard and split tensor; truncated header rejected\n";
++  } catch (const std::exception& error) {
++    std::cerr << error.what() << '\n';
++    result = 1;
++  }
++  std::filesystem::remove(first_path);
++  std::filesystem::remove(second_path);
++  std::filesystem::remove(folder);
++  return result;
++}

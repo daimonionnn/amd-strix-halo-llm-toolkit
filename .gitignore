@@ -1,0 +1,10 @@
+runtime/
+downloads/
+logs/
+upstream/
+*.gguf
+__pycache__/
+*.py[cod]
+.venv/
+config/*.local.json
+models/**/*.incomplete

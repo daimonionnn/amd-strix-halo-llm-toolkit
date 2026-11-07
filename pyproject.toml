@@ -1,0 +1,10 @@
+[project]
+name = "amd-strix-halo-llm-toolkit"
+version = "0.1.0"
+description = "Profile-based local LLM tools for Windows and Ubuntu on AMD Strix Halo"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.uv]
+package = false

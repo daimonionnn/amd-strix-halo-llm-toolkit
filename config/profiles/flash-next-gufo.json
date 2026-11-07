@@ -1,0 +1,26 @@
+{
+  "id": "flash-next-gufo",
+  "model": "qwen3.8-flash-next-ud-q4-k-xl",
+  "engine": "gufo",
+  "settings": {
+    "host": "127.0.0.1",
+    "port": 18080,
+    "sessions": 1,
+    "prefill_chunk": 4096,
+    "cache_ram_bytes": 2147483648,
+    "vision": true,
+    "draft_tokens": 7
+  },
+  "platforms": {
+    "windows": {
+      "model_directory": "D:\\Models\\Qwen3.8-Flash-Next",
+      "context": 131072,
+      "mtp": true
+    },
+    "linux": {
+      "model_directory": "~/models/Qwen3.8-Flash-Next",
+      "context": 32768,
+      "mtp": false
+    }
+  }
+}
