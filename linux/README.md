@@ -1,10 +1,18 @@
 # Linux / Ubuntu
 
+The current Linux default is **Huihui Flash-Next abliterated v2 / UD-Q4_K_XL-V2**,
+profile `flash-next-huihui-gufo`, at **256K + MTP + vision**. Text, image, tool
+calling and three greedy AR/MTP comparison probes passed. The MTP sidecar is
+the pinned original Unsloth shared-Q8_0 predictor, separately recorded and tested.
+See [Huihui installation](../docs/HUIHUI.md). The original Unsloth model remains
+available via `--profile flash-next-gufo`; the benchmark results below concern
+that original model.
+
 Native Gufo v0.31.0 on Ubuntu 26.10 passed text/image checks, the matched
 Windows 128K MTP benchmark (including three 130523-token inputs), and the exact
 307031-token audit with 512K YaRN capacity. The host uses 1 GiB BIOS UMA,
-120 GiB GTT and no crash-kernel reservation. The live server was restored to
-128K + MTP + vision; the configured default is now 256K with MTP enabled.
+120 GiB GTT and no crash-kernel reservation. After its benchmark the original server was restored to 128K + MTP + vision.
+The later Huihui installation now runs the default 256K profile described above.
 See [performance results](../docs/BENCHMARKS.md#flash-next-ubuntu) and
 [native validation](../docs/UBUNTU.md). Full 512K input and extended stability
 remain untested.
@@ -86,8 +94,9 @@ Use `--binary /absolute/path/to/gufo` to launch an existing binary instead.
 
 ## Weights and startup
 
-The default directory is `~/ai/models/Qwen3.8-Flash-Next`, configured in the Linux
-overlay of `config/profiles/flash-next-gufo.json`. Select another model/engine
+The default Huihui directory and sources are documented in [HUIHUI.md](../docs/HUIHUI.md).
+For the original `flash-next-gufo` profile, the directory is
+`~/ai/models/Qwen3.8-Flash-Next`, configured in its Linux overlay. Select another model/engine
 with `bash linux/start-model.sh --profile <profile-key>`; see
 [profiles and engines](../docs/ARCHITECTURE.md).
 Existing GGUF weights can be transferred from Windows without conversion.
@@ -111,8 +120,9 @@ bash linux/start-gufo.sh --model-directory /mnt/data/Models/Qwen3.8-Flash-Next
 ```
 
 The server runs in the foreground; stop it with Ctrl+C.
-API and model ID match Windows: `http://127.0.0.1:18080/v1`, `Qwen3.8-Flash-Next`.
-The default profile uses 256K with MTP enabled. The latest benchmarked live server
+API: `http://127.0.0.1:18080/v1`. The default Huihui model ID is
+`Huihui-Qwen3.8-Flash-Next-v2`; the original profile uses `Qwen3.8-Flash-Next`.
+The default profile uses 256K with MTP enabled. The original model’s latest benchmark
 used 128K with MTP; changing the profile does not reconfigure that process.
 Use `--context 32768 --no-mtp` to reproduce the original 32K AR baseline.
 After a successful GPU test and memory measurements:

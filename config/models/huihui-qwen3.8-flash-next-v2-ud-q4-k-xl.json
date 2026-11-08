@@ -1,0 +1,19 @@
+{
+  "id": "Huihui-Qwen3.8-Flash-Next-v2",
+  "repository": "huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF",
+  "revision": "6e298f56319a5735f88ae952dd27222369f2f44a",
+  "quantization": "UD-Q4_K_XL",
+  "target": "unsloth-UD-Q4_K_XL-V2/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf",
+  "mtp": "MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "vision": "mmproj-Qwen3.8-Flash-Next-BF16.gguf",
+  "manifest": "models/huihui-qwen3.8-flash-next-v2-ud-q4-k-xl/manifest.json",
+  "downloader": "huggingface_hub==2.4.0",
+  "key": "huihui-qwen3.8-flash-next-v2-ud-q4-k-xl",
+  "name": "Huihui Qwen3.8 Flash-Next abliterated v2 (UD-Q4_K_XL-V2)",
+  "artifact_sources": {
+    "MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf": {
+      "repository": "unsloth/Qwen3.8-Flash-Next-GGUF",
+      "revision": "d96201194f103c906994f283f504209dc8d2a10c"
+    }
+  }
+}

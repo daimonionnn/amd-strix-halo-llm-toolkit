@@ -10,6 +10,16 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
+def default_profile(platform, root=ROOT):
+    defaults = read_json(Path(root) / "config/defaults.json")
+    return defaults.get("linux_profile", defaults["profile"]) if platform == "linux" else defaults["profile"]
+
+
+def client_host(host):
+    """Connect locally when the server listens on all IPv4 interfaces."""
+    return "127.0.0.1" if host == "0.0.0.0" else host
+
+
 def registry_item(root, group, name):
     if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", name):
         raise ValueError(f"Invalid {group} key: {name!r}")
@@ -23,7 +33,7 @@ def resolve(platform, profile=None, root=ROOT):
     root = Path(root)
     if platform not in ("windows", "linux"):
         raise ValueError(f"Unsupported platform: {platform}")
-    selected = profile or read_json(root / "config/defaults.json")["profile"]
+    selected = profile or default_profile(platform, root)
     definition = registry_item(root, "profiles", selected)
     model = registry_item(root, "models", definition["model"])
     engine = registry_item(root, "engines", definition["engine"])

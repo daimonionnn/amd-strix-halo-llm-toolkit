@@ -1,5 +1,10 @@
 # Testing
 
+The later Huihui v2 installation passed native 256K AR/MTP loading, API and
+image smoke checks, a required tool call and three greedy AR/MTP parity probes.
+The current CPU suite has 20 tests: 19 passed and Windows resolver parity was
+skipped on Linux. See [Huihui validation and limitations](HUIHUI.md).
+
 Latest native Ubuntu result: text/image checks at 128K MTP, all 21 measured
 Windows-matched benchmark requests (including three 130523-token inputs), and
 the exact 307031-token Windows audit at 512K YaRN capacity passed. All three

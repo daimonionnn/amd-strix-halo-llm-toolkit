@@ -228,3 +228,15 @@ cap seven. The configured default is 256K + MTP + vision, matching Windows.
 The matched performance tests used MTP enabled, as did the 512K/307K audit.
 The live server remains 128K + MTP + vision; this configuration-only edit did
 not restart it or separately validate the 256K launch combination.
+
+## Huihui installed as an additional model and Linux default
+
+Later on November 8, 2026, the requested Huihui abliterated v2 model was
+installed as a separate pinned model/profile. All six artifact hashes passed,
+including the original Unsloth MTP predictor with separately recorded source.
+AR and MTP both loaded at 256K; text, image and required tool-call checks passed.
+All three short greedy MTP continuations matched AR. The live server and
+dashboard now select `flash-next-huihui-gufo` through `linux_profile` in defaults;
+Windows retains the original global profile. See [HUIHUI.md](HUIHUI.md) for full
+provenance and limits. Earlier performance numbers remain original Unsloth
+results and do not qualify Huihui's speed or broad quality.

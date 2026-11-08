@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from common.configuration import resolve
+from common.configuration import client_host, resolve
 
 PROMPTS = {
     "prose": "Write an original English science fiction story of at least 1200 words about a weather researcher on an ocean planet. Use continuous descriptive prose, dialogue, and a coherent plot. Begin the story immediately.",
@@ -104,7 +104,7 @@ def main():
     bundle = resolve(platform, args.profile)
     if bundle["runtime"]["adapter"] != "gufo":
         parser.error("Benchmark timing extraction currently supports Gufo only")
-    base = f"http://{bundle['runtime']['host']}:{args.port or bundle['runtime']['port']}"
+    base = f"http://{client_host(bundle['runtime']['host'])}:{args.port or bundle['runtime']['port']}"
     props = request_json(base + "/props")
     if props.get("model_alias") != bundle["model"]["id"]:
         raise SystemExit("The running model does not match the selected profile; select the correct --profile or server --port.")

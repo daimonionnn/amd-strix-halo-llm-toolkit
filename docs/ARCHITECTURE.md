@@ -17,12 +17,28 @@ The configuration now separates three things that change independently:
 | `windows/`, `linux/` | Platform entry points, builds and hardware telemetry |
 
 The existing manifest remains in `models/qwen3.8-flash-next/` to preserve its
-references. Registry keys are stable, lowercase identifiers. The served model
+references.
+
+Model definitions may include an `artifact_sources` mapping keyed by manifest
+path when an optional sidecar comes from another repository. Each override
+specifies its actual `repository` and pinned `revision`; omitted entries use
+the model's primary repository and revision. The shared downloader groups
+files by source, while one manifest still verifies all installed artifacts.
+This supports separately published predictors without copying their provenance
+into the target model's repository identity.
+
+Registry keys are stable, lowercase identifiers. The served model
 ID is separate from that key and may retain the model vendor's capitalization.
 
-The default profile is `flash-next-gufo`, selecting model key
+The global default profile is `flash-next-gufo`, selecting model key
 `qwen3.8-flash-next-ud-q4-k-xl` and engine `gufo`. Windows resolves to the
 tested WDDM build, 256K, MTP and vision; Linux selects 256K with MTP enabled.
+An optional `linux_profile` in `config/defaults.json` selects a Linux-specific
+default while `profile` remains the global/Windows fallback. Explicit `--profile`
+selection takes precedence. This allows a Linux-validated model to be selected
+without registering untested Windows settings. The current Linux override is
+`flash-next-huihui-gufo`, the separately validated Huihui v2 model at 256K with
+MTP and vision; see [installation details](HUIHUI.md).
 Resolution overlays common settings, then platform settings, then the engine's
 platform installation. Command-line overrides apply last.
 
@@ -110,3 +126,10 @@ Gufo logs in addition to new profile logs. Other profiles use their own logs.
 The original flat config/model.json, config/windows.json and config/linux.json
 were replaced by the registry. Earlier benchmark metadata preserves snapshots
 of the settings used at the time.
+
+## Listener and local API clients
+
+A profile's `host` selects the engine bind address. With `0.0.0.0`, the engine
+listens on all IPv4 interfaces; local dashboard, smoke and benchmark clients
+use `127.0.0.1` as their destination. LAN clients use an actual host address,
+not the wildcard bind address. The dashboard retains its own loopback listener.

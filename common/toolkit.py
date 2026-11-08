@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from common.configuration import read_json, resolve
+from common.configuration import client_host, default_profile, read_json, resolve
 from common.engines import server_command
 
 
@@ -38,6 +38,20 @@ def verify_files(directory, manifest, sha256=False):
             if digest.hexdigest() != entry["sha256"]:
                 raise ValueError(f"SHA256 mismatch: {path}")
         print(f"Verified: {entry['path']}", flush=True)
+
+
+def download_commands(uv, model, manifest, directory):
+    """Group artifacts by their pinned repository, including optional sidecars."""
+    groups = {}
+    for entry in manifest:
+        source = model.get("artifact_sources", {}).get(entry["path"], {})
+        identity = (source.get("repository", model["repository"]),
+                    source.get("revision", model["revision"]))
+        groups.setdefault(identity, []).append(entry["path"])
+    return [[uv, "tool", "run", "--python", "3.12", "--from", model["downloader"],
+             "hf", "download", repository, *paths, "--revision", revision,
+             "--local-dir", str(directory)]
+            for (repository, revision), paths in groups.items()]
 
 
 def request_json(url, payload=None, timeout=180):
@@ -99,7 +113,7 @@ def main(argv=None):
             command.add_argument("--output")
     args = parser.parse_args(argv)
     if args.command == "profiles":
-        default = read_json(ROOT / "config/defaults.json")["profile"]
+        default = default_profile(args.platform)
         result = []
         for path in sorted((ROOT / "config/profiles").glob("*.json")):
             if args.platform not in read_json(path).get("platforms", {}):
@@ -133,10 +147,8 @@ def main(argv=None):
             uv = str(ROOT / "runtime/uv/uv.exe")
         if not uv:
             raise ValueError("Install uv before downloading; see the platform README.")
-        command = [uv, "tool", "run", "--python", "3.12", "--from", model["downloader"],
-                   "hf", "download", model["repository"], *[entry["path"] for entry in manifest],
-                   "--revision", model["revision"], "--local-dir", str(directory)]
-        subprocess.run(command, check=True)
+        for command in download_commands(uv, model, manifest, directory):
+            subprocess.run(command, check=True)
     elif args.command == "serve":
         binary = Path(args.binary).expanduser() if args.binary else ROOT / profile["binary"]
         command = server_command(binary, directory, model, profile)
@@ -148,11 +160,11 @@ def main(argv=None):
             raise ValueError(f"Engine missing: {binary}; see the platform README.")
         subprocess.run(command, check=True)
     elif args.command == "smoke":
-        result = smoke_test(f"http://{profile['host']}:{profile['port']}", model["id"])
+        result = smoke_test(f"http://{client_host(profile['host'])}:{profile['port']}", model["id"])
         result["platform"] = args.platform
         result["profile"] = bundle["profile"]
         result["engine"] = profile["engine"]
-        properties = request_json(f"http://{profile['host']}:{profile['port']}/props")
+        properties = request_json(f"http://{client_host(profile['host'])}:{profile['port']}/props")
         result["engine_version"] = properties.get("build_info", profile["engine_version"])
         result["server_properties"] = properties
         result["model_revision"] = model["revision"]

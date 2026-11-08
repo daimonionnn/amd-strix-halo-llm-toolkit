@@ -21,7 +21,7 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from common.configuration import resolve
+from common.configuration import client_host, resolve
 APP = "strix-halo-dashboard"
 MAX_CHAT_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
@@ -396,7 +396,7 @@ def main():
     profile, model = bundle["runtime"], bundle["model"]
     if profile["adapter"] != "gufo":
         parser.error(f"Dashboard telemetry adapter '{profile['adapter']}' is not implemented")
-    upstream = f"http://{profile['host']}:{args.server_port or profile['port']}"
+    upstream = f"http://{client_host(profile['host'])}:{args.server_port or profile['port']}"
     legacy_logs = ([ROOT / "logs/gufo-32k-ar.log", ROOT / "logs/windows/gufo.log",
                      ROOT / "logs/windows/gufo.stderr.log"] if platform == "windows"
                     else [ROOT / "logs/linux/gufo.log"])

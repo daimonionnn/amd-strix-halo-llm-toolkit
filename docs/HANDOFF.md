@@ -90,6 +90,14 @@ original admission rejection with physical RAM exhaustion.
 
 ## Native Ubuntu update: November 8, 2026
 
+Current Linux default and live server: `flash-next-huihui-gufo`, Huihui Flash-Next
+abliterated v2 / UD-Q4_K_XL-V2, at 256K + MTP + vision. Six artifact hashes were
+verified, and text/image/tool checks plus three greedy AR/MTP parity probes
+passed. The shared-Q8_0 predictor comes from the separately pinned original
+Unsloth release. The global/Windows default remains the original profile.
+See [HUIHUI.md](HUIHUI.md) for sources, validation, limitations and selection.
+The benchmark numbers below describe the original Unsloth model.
+
 Latest benchmark result: the matched Windows 128K MTP suite passed all 21
 measured requests, including three 130523-token inputs, with identical request
 payloads and no prompt-cache reuse. Ubuntu generation medians were 9.5-15.8%

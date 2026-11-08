@@ -6,11 +6,19 @@ import subprocess
 import tempfile
 import unittest
 
-from common.configuration import ROOT, resolve
+from common.configuration import ROOT, client_host, resolve
 from common.engines import server_command
 
 
 class ConfigurationTests(unittest.TestCase):
+    def test_wildcard_binding_keeps_local_clients_on_loopback(self):
+        bundle = resolve("linux", "flash-next-gufo")
+        settings = {**bundle["runtime"], "host": "0.0.0.0"}
+        command = server_command(Path("gufo"), Path("weights"), bundle["model"], settings)
+        self.assertEqual(command[command.index("--host") + 1], "0.0.0.0")
+        self.assertEqual(client_host(settings["host"]), "127.0.0.1")
+        self.assertEqual(client_host("192.168.1.100"), "192.168.1.100")
+
     def fixture(self, root):
         files = {
             "defaults.json": {"profile": "large-gufo"},
@@ -58,6 +66,20 @@ class ConfigurationTests(unittest.TestCase):
         for name in ("../outside", "C:/outside", "missing", "UPPERCASE"):
             with self.assertRaises(ValueError):
                 resolve("windows", name)
+
+    def test_linux_default_does_not_select_an_untested_windows_profile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.fixture(root)
+            path = root / "config/profiles/large-gufo.json"
+            linux = json.loads(path.read_text())
+            linux["platforms"] = {"linux": linux["platforms"]["linux"]}
+            (path.parent / "linux-default.json").write_text(json.dumps(linux))
+            (root / "config/defaults.json").write_text(json.dumps({
+                "profile": "large-gufo", "linux_profile": "linux-default"}))
+            self.assertEqual(resolve("linux", root=root)["profile"], "linux-default")
+            self.assertEqual(resolve("windows", root=root)["profile"], "large-gufo")
+            self.assertEqual(resolve("linux", "large-gufo", root=root)["profile"], "large-gufo")
 
     def test_unsupported_engines_and_missing_optional_artifacts_fail_clearly(self):
         with self.assertRaisesRegex(ValueError, "not implemented"):

@@ -16,6 +16,22 @@ spec.loader.exec_module(toolkit)
 
 
 class ToolkitTests(unittest.TestCase):
+    def test_downloads_keep_sidecars_with_their_pinned_repository(self):
+        model = {"repository": "publisher/target", "revision": "target-revision",
+                 "downloader": "huggingface_hub==2.4.0",
+                 "artifact_sources": {"MTP/draft.gguf": {
+                     "repository": "publisher/draft", "revision": "draft-revision"}}}
+        manifest = [{"path": name} for name in ("weights.gguf", "MTP/draft.gguf", "projector.gguf")]
+        directory = Path("models with spaces")
+        commands = toolkit.download_commands("uv", model, manifest, directory)
+        self.assertEqual(len(commands), 2)
+        self.assertEqual(commands[0][9:], ["publisher/target", "weights.gguf", "projector.gguf",
+                                         "--revision", "target-revision", "--local-dir", str(directory)])
+        self.assertEqual(commands[1][9:], ["publisher/draft", "MTP/draft.gguf", "--revision",
+                                         "draft-revision", "--local-dir", str(directory)])
+        model.pop("artifact_sources")
+        self.assertEqual(len(toolkit.download_commands("uv", model, manifest, directory)), 1)
+
     def test_detects_same_size_corruption(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "weights.gguf"

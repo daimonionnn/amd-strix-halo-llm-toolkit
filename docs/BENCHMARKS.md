@@ -1,15 +1,62 @@
 # Benchmarks
 
+The Windows/Ubuntu controlled comparisons describe the original Unsloth model.
+The Huihui section is a separate single-pass orientation run, not a repeated
+comparison benchmark.
+
 Latest measured results are listed first, followed by public comparisons and
 reproduction instructions. Dates and exact versions belong in each result entry;
 future models, engine revisions and Ubuntu runs can be added to this document.
 
 | Model / quantization | Engine | OS | Measured date | Result |
 |---|---|---|---|---|
+| Huihui Flash-Next v2 UD-Q4_K_XL-V2 | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [Single-pass speed check](#huihui-single-pass) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [512K configuration, exact 307K replay](#flash-next-512k-ubuntu) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [Matched 128K MTP replay](#flash-next-ubuntu) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [512K configuration, 307K input](#flash-next-512k-windows) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [Samsung run](#flash-next-windows) |
+
+<a id="huihui-single-pass"></a>
+
+## Huihui v2 / Ubuntu / single-pass speed check
+
+Measured November 8, 2026, at the user's request for an orientation run only.
+The already running Huihui UD-Q4_K_XL-V2 profile used 262144 context tokens,
+MTP draft cap seven, resident vision, one session, prefill chunk 4096 and a
+2 GiB host cache. The unchanged benchmark script ran with `--repeats 1`:
+**one measured request per workload**, plus three warmup/calibration calls.
+No additional 512K audit or repeated speed tests were performed.
+
+Generation rows report decode rate; prefill rows report whole-input processing
+rate. Each value is a single observation, not a multi-trial median.
+
+| Workload | Input tokens | Output tokens | Rate (tokens/s) |
+|---|---:|---:|---:|
+| prose | 54 | 768 | 40.48 |
+| code | 83 | 768 | 70.81 |
+| slovak | 70 | 768 | 33.10 |
+| prefill-0k | 21 | 64 | 177.68 |
+| prefill-4k | 4230 | 64 | 1845.78 |
+| prefill-32k | 32654 | 64 | 1845.44 |
+| prefill-128k | 130523 | 64 | 1731.41 |
+
+All seven measured requests completed and reported zero cached prompt tokens.
+The 130523-token input completed within the loaded 256K capacity; this does
+not validate a full 256K input. Sampling was greedy, seed 42, thinking off;
+generation output cap was 768 and prefill output cap 64. Prompts match the
+original suite, but the model and loaded context differ from the earlier
+128K Unsloth measurements. These numbers indicate similar throughput on this
+host, not a controlled quality comparison or a statistically established
+performance difference. No model reload was needed for this run.
+
+Reproduction:
+
+```bash
+python3 common/benchmark.py --profile flash-next-huihui-gufo --repeats 1 --prefill-sizes 0 4096 32768 130560
+```
+
+Evidence: `logs/benchmarks/flash-next-huihui-gufo/20261108T184637Z/` contains all
+requests, responses, live configuration, per-request telemetry and timings.
 
 <a id="flash-next-512k-ubuntu"></a>
 

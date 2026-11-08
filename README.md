@@ -2,11 +2,14 @@
 
 Profile-based local LLM tools for AMD Ryzen AI Max+ 395 / Radeon 8060S with 128 GiB RAM.
 Model definitions, engine installations and run profiles are configured separately.
-The current default is **Gufo + Qwen3.8-Flash-Next UD-Q4_K_XL**.
+The Windows default is **Gufo + Qwen3.8-Flash-Next UD-Q4_K_XL**.
+Linux now defaults to **Gufo + Huihui Flash-Next abliterated v2, UD-Q4_K_XL-V2**,
+at 256K with MTP and vision. [Huihui installation and validation](docs/HUIHUI.md).
 Planned integrations and models: [TODO](TODO.md).
 Windows and native Ubuntu 26.10 both run the model. Ubuntu passed the matched
 128K MTP benchmark and the exact Windows 307K audit at 512K YaRN capacity.
-See [performance comparison](docs/BENCHMARKS.md#flash-next-ubuntu).
+See [performance comparison](docs/BENCHMARKS.md#flash-next-ubuntu); those
+benchmarks use the original Unsloth model, not the later Huihui installation.
 
 ## Web dashboard
 
@@ -69,7 +72,8 @@ including operating systems, model revisions and measurement limitations.
 ```
 
 List available profiles with `python common/toolkit.py profiles`.
-The default is selected in `config/defaults.json`. Existing `Start-Gufo.ps1`
+The default is selected in `config/defaults.json` (`linux_profile` overrides
+`profile` on Linux). Existing `Start-Gufo.ps1`
 and `Stop-Gufo.ps1` commands remain available. See
 [profiles and engine adapters](docs/ARCHITECTURE.md) for adding models and engines.
 
@@ -91,7 +95,9 @@ python3 -m unittest discover -s tests -v
 bash linux/start-model.sh --profile flash-next-gufo --dry-run
 ```
 
-The default Linux model directory is `~/ai/models/Qwen3.8-Flash-Next`.
+The default Linux model directory is now
+`~/ai/models/Huihui-Qwen3.8-Flash-Next-abliterated-v2`. The original
+`flash-next-gufo` profile retains `~/ai/models/Qwen3.8-Flash-Next`.
 Transfer the existing GGUF files and verify them against the same manifest.
 The Linux binary is built separately under `runtime/linux/` with
 `bash linux/build-gufo.sh --native` after installing Ubuntu dependencies.
