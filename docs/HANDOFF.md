@@ -1,10 +1,18 @@
 # Windows to Ubuntu handoff
 
-Status as of November 7, 2026. Objective: run Qwen3.8-Flash-Next on the same
+Status as of November 8, 2026. Objective: run Qwen3.8-Flash-Next on the same
 128 GiB AMD Strix Halo hardware, first on Windows, then on Ubuntu.
 
-Latest result: the local v0.31.0 WDDM build now runs 128K + MTP + vision with
-the original GPU settings. Short text and image checks passed, including MTP
+Latest result: the Windows default is now 256K + MTP + vision. A 512K session
+with `--enable-yarn` loaded and completed one uncached 307031-token request:
+1496.19 prefill tokens/s, 40.59 decode tokens/s, three exact audit-code checks
+passed, and minimum sampled available system RAM 12.80 GiB. Full 512K occupancy
+remains untested. See [results](BENCHMARKS.md#flash-next-512k-windows) and
+[activation/restore commands](../windows/README.md#512k-context-with-yarn).
+The 512K run was a direct engine launch; the PowerShell launcher does not yet
+forward YaRN. The original GPU settings were retained.
+
+Earlier 128K short text and image checks passed, including MTP
 draft acceptance. The Windows profile selects this binary. Three uncached
 130523-token prompts subsequently passed; see [benchmark results](BENCHMARKS.md#flash-next-windows).
 See [BUILD-WDDM.md](BUILD-WDDM.md); older failures below are

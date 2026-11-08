@@ -41,7 +41,7 @@ Stop the existing server before starting another instance.
 Defaults are selected in [config/defaults.json](../config/defaults.json).
 The current [run profile](../config/profiles/flash-next-gufo.json) contains
 common settings and Windows/Linux overrides. Set `platforms.windows.context`
-to change the Windows default; it is currently `131072` (128K).
+to change the Windows default; it is currently `262144` (256K).
 The selected profile also has `mtp: true`, `draft_tokens: 7` and `vision: true`.
 These are requested launcher settings; successful runtime activation must be verified.
 Both `Start-Gufo.ps1` and `Enable-Vision.ps1` read this value. Override it for
@@ -50,11 +50,76 @@ Engine binaries and provenance are in `config/engines/gufo.json`; model identity
 is in `config/models/qwen3.8-flash-next-ud-q4-k-xl.json`.
 Generic entry points are `Start-Model.ps1`, `Stop-Model.ps1` and `Test-Model.ps1`,
 all accepting `-Profile`. See [architecture](../docs/ARCHITECTURE.md).
-Weights remain in `D:\Models\Qwen3.8-Flash-Next`; binaries remain in `runtime/`.
+Weights are in `C:\Models\Qwen3.8-Flash-Next`; binaries remain in `runtime/`.
 These large files are excluded from Git. Scripts resolve project paths from
 script locations and can run from another working directory.
 Use `-ModelDirectory` to override the weights directory.
 `Start-Gufo.ps1 -DryRun` checks sizes and prints the command without launching Gufo.
+
+## 512K context with YaRN
+
+The local WDDM build supports `--context 524288 --enable-yarn`. Flash-Next's
+native context is 262144 tokens; above that boundary Gufo applies YaRN, with
+factor two for a 512K session. A 512K session with MTP and vision loaded and
+completed a 307031-token request at **1496.19 prefill tokens/s** and
+**40.59 decode tokens/s**, recovering all three audit codes. Minimum sampled
+available system RAM was 12.80 GiB. These are one-trial measurements;
+full 512K occupancy remains untested. See [results and evidence](../docs/BENCHMARKS.md#flash-next-512k-windows).
+
+The PowerShell launchers do not currently forward a YaRN switch. Use the
+following direct engine command in **PowerShell 7 from the project root**.
+It runs in the foreground and preserves MTP, vision, one session, prefill
+chunk 4096 and a 2 GiB host cache. Stop the current server before launching:
+
+```powershell
+.\windows\Verify-Model.ps1 -Profile flash-next-gufo
+.\windows\Stop-Model.ps1 -Profile flash-next-gufo
+$modelDirectory = 'C:\Models\Qwen3.8-Flash-Next'
+$binary = (Resolve-Path '.\runtime\gufo-v0.31.0-wddm\gufo.exe').Path
+$logDirectory = Join-Path $PWD 'logs/windows/flash-next-gufo'
+New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+& $binary serve llm `
+    --model "$modelDirectory\UD-Q4_K_XL\Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf" `
+    --host 127.0.0.1 --port 18080 --served-model-name Qwen3.8-Flash-Next `
+    --sessions 1 --context 524288 --enable-yarn `
+    --prefill-chunk 4096 --cache-ram-bytes 2147483648 `
+    --speculative mtp `
+    --mtp-model "$modelDirectory\MTP\mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf" `
+    --draft-tokens 7 --mmproj "$modelDirectory\mmproj-BF16.gguf" `
+    2>&1 | Tee-Object -FilePath (Join-Path $logDirectory 'gufo.log') -Append
+```
+
+Wait for `event=load_completed` and `event=listening`. In a second PowerShell
+terminal, from the project root, verify the live capacity and API response:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:18080/ready'
+$props = Invoke-RestMethod 'http://127.0.0.1:18080/props'
+$props.default_generation_settings.n_ctx # Expected: 524288
+$props.modalities.vision # Expected: True
+Invoke-RestMethod 'http://127.0.0.1:18080/slots' | ConvertTo-Json -Depth 5
+.\windows\Test-Model.ps1 -Profile flash-next-gufo
+```
+
+The slot should report `n_ctx: 524288` and `speculative: true`. A short API
+test checks the server but does not exercise YaRN above 256K. The measured
+307K request did cross that boundary. Allow output tokens within the total
+context limit. Simply changing the profile context to 524288 is insufficient
+because above-native contexts also require `--enable-yarn`.
+
+To return to the configured 256K default, stop the foreground process with
+Ctrl+C (or use the stop command below in another terminal), then run:
+
+```powershell
+.\windows\Stop-Model.ps1 -Profile flash-next-gufo
+.\windows\Start-Model.ps1 -Profile flash-next-gufo
+```
+
+The 512K command does not modify the profile default. Omit `--enable-yarn`
+when using the native 256K context; Gufo rejects this flag at native or smaller
+contexts. Linux GPU operation at either capacity remains unvalidated.
+
+## Historical Windows baseline
 
 The last verified baseline used one session, a configured 32K context, a 2 GiB host
 cache and MTP disabled. Loading and a short API response have been verified;

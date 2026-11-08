@@ -6,7 +6,59 @@ future models, engine revisions and Ubuntu runs can be added to this document.
 
 | Model / quantization | Engine | OS | Measured date | Result |
 |---|---|---|---|---|
+| Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [512K configuration, 307K input](#flash-next-512k-windows) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [Samsung run](#flash-next-windows) |
+
+<a id="flash-next-512k-windows"></a>
+
+## Flash-Next / Windows / 512K with YaRN
+
+Measured **November 8, 2026, 16:39-16:43 CET** on the same
+128 GiB Strix Halo host and pinned model/runtime described below. The local
+Gufo `0.31.0-wddm.1` build loaded a **524288-token session** with `--enable-yarn`,
+shared-Q8_0 MTP (draft cap seven), resident BF16 vision, prefill chunk 4096,
+and a 2 GiB host cache. Loading took 63.114 seconds. The profile default remains
+**262144 tokens (256K)**; 512K was a per-launch override. All artifacts used
+`C:\Models\Qwen3.8-Flash-Next`. GPU allocation settings were unchanged.
+
+One uncached request contained 950 repeated engineering-notes/Python blocks
+and three unique audit records near the beginning, middle, and end. The final
+record was placed around token 291K, beyond the model's native 262144-token
+context. The prompt requested the three exact codes plus an English summary
+as JSON. Thinking was disabled, temperature was zero, seed was 42, and the
+output cap was 512 tokens. Prompt reuse and persistence were disabled.
+
+| Measurement | Result |
+|---|---:|
+| Actual input tokens | 307031 |
+| Cached prompt tokens | 0 |
+| Output tokens | 249 |
+| Prefill rate, entire input | 1496.19 tokens/s |
+| Prefill duration | 205.209 s |
+| Server time to first token | 206.116 s |
+| Decode rate | 40.59 tokens/s |
+| Client wall time | 213.719 s |
+| Minimum sampled available system RAM | 12.80 GiB |
+| Exact audit-code checks | 3/3 passed |
+| Accepted/proposed MTP draft tokens | 153/225 (68.0%) |
+
+The request completed normally (`finish_reason: stop`), returned valid JSON,
+and recovered all three exact codes, including the one beyond 256K. The server
+remained ready afterward. The prefill rate covers the whole 307031-token input;
+it is not a separate measurement of only the portion above 256K. This is one
+synthetic trial, not a median or a general long-document accuracy score.
+**A fully populated 512K context has not been tested.** Available system RAM
+is an OS measurement; do not add dedicated/shared GPU counters to RAM usage.
+
+Activation and return-to-default commands:
+[Windows 512K instructions](../windows/README.md#512k-context-with-yarn).
+
+Evidence (ignored by Git):
+`logs/experiments/context-512k/20261108T163618/` contains the launch command,
+startup logs and short text check;
+`logs/experiments/above-256k/20261108T153945Z/` contains `request.json`,
+`response.json`, `method.json`, `result.json`, before/after properties and
+two-second host/slot samples in `telemetry.jsonl`. Raw files remain local.
 
 ## Tested local configuration
 
@@ -41,7 +93,7 @@ prompt reuse does not disable those caches. No image inputs were benchmarked.
 
 ## Flash-Next / Windows / Gufo 0.31.0-wddm.1
 
-Measured **November 8, 2026, 14:50-14:59 Europe/Bratislava (CET)**.
+Measured **November 8, 2026, 14:50-14:59 CET**.
 The ngram shard was verified to resolve to the **Samsung 980 PRO 2TB, C:**;
 other model artifacts remained on D:. Gufo was freshly launched and given a
 30-second post-load cooldown. The user reported Samsung Performance Optimization
@@ -164,14 +216,15 @@ Native Ubuntu GPU inference and performance remain unvalidated in this project.
 
 ### Context scope
 
-The local measured capacity is 128K, including completed 130523-token prompts.
+The historical suite above measured 128K, including completed 130523-token prompts.
 The model's native context is 262144 tokens (256K). Its authors describe YaRN
 factor 2 for 524288 tokens (512K):
 [Qwen model card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next).
 The local Gufo source exposes `--enable-yarn` for above-native contexts.
-Neither 256K nor 512K capacity, memory fit with MTP/vision, nor retrieval quality
-at those lengths has been validated on our Windows setup. No 512K performance
-claim follows from these results.
+Subsequent Windows checks loaded both 256K and 512K with MTP/vision. The
+[512K-configured run](#flash-next-512k-windows) completed one 307031-token
+request with three exact retrieval checks. Full 512K occupancy and general
+retrieval quality at that length remain unvalidated.
 
 ## Adding results
 
@@ -191,8 +244,9 @@ engine configuration plus actual server properties. Defaults adapt to the
 loaded context; use `--prefill-sizes 0 4096 16384` to choose approximate input
 sizes explicitly. Gufo timing extraction is currently implemented.
 
-Run the suite against an idle Gufo server. The current default uses 131072-token
-context; smaller loaded contexts receive a shorter default prefill suite:
+Run the suite against an idle Gufo server. The current Windows profile defaults
+to 262144 tokens; the standard suite still tops out near 128K. Smaller loaded
+contexts receive a shorter default prefill suite:
 
 ```powershell
 .\runtime\uv\uv.exe run --no-project --python 3.12 python common/benchmark.py

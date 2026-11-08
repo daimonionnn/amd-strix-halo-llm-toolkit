@@ -13,8 +13,8 @@
   },
   "platforms": {
     "windows": {
-      "model_directory": "D:\\Models\\Qwen3.8-Flash-Next",
-      "context": 131072,
+      "model_directory": "C:\\Models\\Qwen3.8-Flash-Next",
+      "context": 262144,
       "mtp": true
     },
     "linux": {

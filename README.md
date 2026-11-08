@@ -20,11 +20,13 @@ bash linux/start-dashboard.sh
 
 [Dashboard guide and metric definitions](docs/DASHBOARD.md).
 
-Windows now runs **128K + MTP + vision** using a local Gufo v0.31.0 build with
-corrected WDDM memory accounting. Text generation, MTP draft acceptance and
-real-image inference passed with the existing GPU reservation. Three uncached
-130523-token prompts also passed. See [benchmark results](docs/BENCHMARKS.md#flash-next-windows)
-and [local patched build](docs/BUILD-WDDM.md).
+Windows defaults to **256K + MTP + vision** using a local Gufo v0.31.0 build
+with corrected WDDM memory accounting. A **512K session with YaRN** also loaded
+and completed a 307031-token request at **1496.19 prefill tokens/s** and
+**40.59 decode tokens/s**, with all three audit-code checks passing. Full 512K
+occupancy remains untested. See [results](docs/BENCHMARKS.md#flash-next-512k-windows),
+[512K activation](windows/README.md#512k-context-with-yarn) and
+[local patched build](docs/BUILD-WDDM.md).
 
 ## Project layout
 
@@ -46,13 +48,14 @@ upstream/  Engine source checkouts, ignored by Git
 ## Windows: working configuration
 
 API: `http://127.0.0.1:18080/v1`, model ID `Qwen3.8-Flash-Next`.
-The Windows launcher now defaults to 128K (131072 tokens), one session and MTP enabled
-with an adaptive draft cap of seven and vision enabled. This configuration is
-running and passed text/image checks and three near-limit synthetic prompts.
+The Windows launcher defaults to 256K (262144 tokens), one session and MTP enabled
+with an adaptive draft cap of seven and vision enabled. The configured default
+is separate from the live server: 512K uses a per-launch YaRN override.
+Earlier 128K text/image checks and three near-limit synthetic prompts passed.
 The original runtime is preserved as a 32K AR fallback.
 
-The ngram shard resides on C: (Samsung 980 PRO), linked from its original
-D: filename. Other weights remain on D:. See [latest benchmark results](docs/BENCHMARKS.md#flash-next-windows).
+Model artifacts are configured under `C:\Models\Qwen3.8-Flash-Next`.
+See [latest benchmark results](docs/BENCHMARKS.md#flash-next-512k-windows).
 See also the [comparison with public Strix Halo benchmarks](docs/BENCHMARKS.md#public-comparison),
 including operating systems, model revisions and measurement limitations.
 
@@ -69,7 +72,7 @@ and `Stop-Gufo.ps1` commands remain available. See
 
 The [Windows guide](windows/README.md) also covers installation on another system.
 Moving the scripts preserved the existing binary and weights so the server could
-keep running. Weights are stored in `D:\Models\Qwen3.8-Flash-Next`.
+keep running. Weights are stored in `C:\Models\Qwen3.8-Flash-Next`.
 
 ## Ubuntu: continuing development
 
@@ -94,7 +97,7 @@ Native Linux GPU inference, MTP and long contexts still need validation.
 
 - Gufo v0.31.0 and its exact commit are pinned in `config/engines/gufo.json`.
 - The model has a pinned Hugging Face revision and six SHA256 hashes.
-- Windows defaults to 128K; the Linux profile retains the 32K baseline. Both use port 18080.
+- Windows defaults to 256K; the Linux profile retains the 32K baseline. Both use port 18080.
 - Weights total approximately 115 GB including the MTP head and vision projector. Weights, binaries
   and raw logs are excluded from Git; transfer or download them separately on Linux.
 - Scripts do not change BIOS, GPU reservations or GRUB/TTM settings, or reboot the host.
