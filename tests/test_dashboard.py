@@ -1,5 +1,7 @@
 import importlib.util
 import base64
+import errno
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -8,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("dashboard", ROOT / "common/dashboard.py")
@@ -25,6 +28,29 @@ class FakeHost:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_repeated_start_reuses_only_matching_dashboard(self):
+        state = {"app": dashboard.APP, "profile": "flash-next-gufo",
+                 "upstream": "http://127.0.0.1:18080"}
+        for existing, matches in ((state, True),
+                                  ({**state, "upstream": "http://127.0.0.1:19999"}, False),
+                                  ({"app": "another-service"}, False)):
+            with self.subTest(existing=existing), \
+                    patch.object(dashboard.sys, "argv", ["dashboard.py", "--profile", "flash-next-gufo", "--server-port", "18080", "--open-browser"]), \
+                    patch.object(dashboard, "load_host", return_value=FakeHost()), \
+                    patch.object(dashboard, "DashboardServer", side_effect=OSError(errno.EADDRINUSE, "Address already in use")), \
+                    patch.object(dashboard, "urlopen", return_value=io.BytesIO(json.dumps(existing).encode())), \
+                    patch.object(dashboard.webbrowser, "open") as browser, \
+                    patch.object(dashboard.sys, "stdout", io.StringIO()), \
+                    patch.object(dashboard.sys, "stderr", io.StringIO()):
+                if matches:
+                    dashboard.main()
+                    browser.assert_called_once_with("http://127.0.0.1:18081")
+                else:
+                    with self.assertRaises(SystemExit) as raised:
+                        dashboard.main()
+                    self.assertEqual(raised.exception.code, 2)
+                    browser.assert_not_called()
+
     def test_image_messages_are_preserved_and_invalid_images_rejected(self):
         image = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
         parts = [{"type": "image_url", "image_url": {"url": image}}, {"type": "text", "text": "Describe this image."}]

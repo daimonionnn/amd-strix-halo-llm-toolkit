@@ -31,7 +31,11 @@ bash linux/start-dashboard.sh
 python3 common/dashboard.py --port 18081 --gufo-port 18080
 ```
 
-The Linux GUI runs in the foreground; stop with Ctrl+C.
+The Linux GUI runs in the foreground; stop with Ctrl+C. Repeating startup
+opens the existing dashboard when its profile and upstream match. A port used
+by another service or a different dashboard configuration produces a short
+error; select another `--port`. Explicit `--log-file` options also require a
+new instance rather than silently reusing an existing monitor.
 Native Linux GPU telemetry has not yet been validated on this hardware.
 
 ## All clients, including Hermes

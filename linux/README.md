@@ -1,6 +1,13 @@
-# Linux / Ubuntu: prepared for further implementation
+# Linux / Ubuntu
 
-Native Ubuntu Gufo inference and GPU operation have not yet been validated.
+Native Gufo v0.31.0 on Ubuntu 26.10 passed text/image checks, the matched
+Windows 128K MTP benchmark (including three 130523-token inputs), and the exact
+307031-token audit with 512K YaRN capacity. The host uses 1 GiB BIOS UMA,
+120 GiB GTT and no crash-kernel reservation. The live server was restored to
+128K + MTP + vision; the configured default is now 256K with MTP enabled.
+See [performance results](../docs/BENCHMARKS.md#flash-next-ubuntu) and
+[native validation](../docs/UBUNTU.md). Full 512K input and extended stability
+remain untested.
 Windows binaries are not used on Linux. The target is the same Ryzen AI Max+ 395,
 Radeon 8060S (`gfx1151`) and 128 GiB RAM.
 
@@ -26,7 +33,37 @@ kernel versions, `/dev/kfd`, render devices, user groups, firmware UMA reservati
 and available memory. Do not automatically apply TTM, GRUB or BIOS settings
 based on the Windows results.
 
-## Building Gufo
+## Native build on Ubuntu 26.10
+
+Ubuntu 26.10 ships ROCm 10.0 and the AMD compiler under
+`/usr/lib/rocm/llvm/bin/`. Install the user-space libraries from Ubuntu's
+repositories, then build the pinned Gufo commit:
+
+```bash
+bash linux/install-dependencies-ubuntu.sh
+bash linux/build-gufo.sh --native
+```
+
+The dependency installer uses sudo for packages only. It does not install DKMS,
+change BIOS/GRUB/TTM settings or reboot. It is restricted to Ubuntu 26.10;
+package names and compiler paths must be checked separately on other releases.
+The build itself runs as the ordinary user, with four jobs by default
+(`GUFO_BUILD_JOBS` overrides this). Source stays clean under
+`runtime/linux/source/gufo`, build files under `runtime/linux/build/gufo-native`,
+and the installation under `runtime/linux/gufo`. The native build explicitly
+selects the `qwen38_flash_next` extension, including its MTP and vision code.
+An existing Nix installation
+symlink is rejected rather than overwritten.
+
+Ubuntu's packages are distinct from the ROCm 10.1 toolchain pinned by the
+upstream Nix flake. Record exact installed versions and actual GPU results;
+a successful compile or `rocminfo` does not establish model correctness.
+
+If a regional Ubuntu mirror drops large ROCm library downloads, use another
+Ubuntu mirror and verify packages against the signed APT index. Do not mix
+packages intended for another Ubuntu release.
+
+## Building Gufo with Nix
 
 The prepared build uses Nix and the upstream `flake.lock`; it does not install
 system ROCm or change host settings. Nix must already be installed.
@@ -43,13 +80,13 @@ Existing source modifications are not overwritten. The upstream flake may ask
 to accept its binary cache configuration; the script does not accept it automatically.
 
 Read the [upstream build requirements](https://github.com/gufo-org/gufo/blob/v0.31.0/README.md#build-from-source)
-before installing Nix or testing the GPU. Native ROCm and Podman workflows may
-be added later; this toolkit does not implement them yet.
+before installing Nix or testing the GPU. The native Ubuntu workflow is
+implemented above; a Podman workflow is not implemented.
 Use `--binary /absolute/path/to/gufo` to launch an existing binary instead.
 
 ## Weights and startup
 
-The default directory is `~/models/Qwen3.8-Flash-Next`, configured in the Linux
+The default directory is `~/ai/models/Qwen3.8-Flash-Next`, configured in the Linux
 overlay of `config/profiles/flash-next-gufo.json`. Select another model/engine
 with `bash linux/start-model.sh --profile <profile-key>`; see
 [profiles and engines](../docs/ARCHITECTURE.md).
@@ -75,7 +112,9 @@ bash linux/start-gufo.sh --model-directory /mnt/data/Models/Qwen3.8-Flash-Next
 
 The server runs in the foreground; stop it with Ctrl+C.
 API and model ID match Windows: `http://127.0.0.1:18080/v1`, `Qwen3.8-Flash-Next`.
-The default profile uses 32K with MTP off for a comparable baseline.
+The default profile uses 256K with MTP enabled. The latest benchmarked live server
+used 128K with MTP; changing the profile does not reconfigure that process.
+Use `--context 32768 --no-mtp` to reproduce the original 32K AR baseline.
 After a successful GPU test and memory measurements:
 
 ```bash

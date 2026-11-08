@@ -3,7 +3,10 @@
 Profile-based local LLM tools for AMD Ryzen AI Max+ 395 / Radeon 8060S with 128 GiB RAM.
 Model definitions, engine installations and run profiles are configured separately.
 The current default is **Gufo + Qwen3.8-Flash-Next UD-Q4_K_XL**.
-The Windows setup works; the Ubuntu tools are ready for further implementation and GPU testing.
+Planned integrations and models: [TODO](TODO.md).
+Windows and native Ubuntu 26.10 both run the model. Ubuntu passed the matched
+128K MTP benchmark and the exact Windows 307K audit at 512K YaRN capacity.
+See [performance comparison](docs/BENCHMARKS.md#flash-next-ubuntu).
 
 ## Web dashboard
 
@@ -74,7 +77,7 @@ The [Windows guide](windows/README.md) also covers installation on another syste
 Moving the scripts preserved the existing binary and weights so the server could
 keep running. Weights are stored in `C:\Models\Qwen3.8-Flash-Next`.
 
-## Ubuntu: continuing development
+## Ubuntu: native setup and validation
 
 Open this directory on Ubuntu and start with:
 
@@ -88,16 +91,20 @@ python3 -m unittest discover -s tests -v
 bash linux/start-model.sh --profile flash-next-gufo --dry-run
 ```
 
-The default Linux model directory is `~/models/Qwen3.8-Flash-Next`.
+The default Linux model directory is `~/ai/models/Qwen3.8-Flash-Next`.
 Transfer the existing GGUF files and verify them against the same manifest.
-The Linux binary is built separately under `runtime/linux/`.
-Native Linux GPU inference, MTP and long contexts still need validation.
+The Linux binary is built separately under `runtime/linux/` with
+`bash linux/build-gufo.sh --native` after installing Ubuntu dependencies.
+The local host now uses 1 GiB BIOS UMA and a live 120 GiB GTT cap. Native Linux
+32K AR and 128K MTP text/image checks passed, along with three 130523-token
+prompts and a 307031-token audit at 512K YaRN capacity. Full 512K input and
+extended stability remain untested.
 
 ## Reproducibility
 
 - Gufo v0.31.0 and its exact commit are pinned in `config/engines/gufo.json`.
 - The model has a pinned Hugging Face revision and six SHA256 hashes.
-- Windows defaults to 256K; the Linux profile retains the 32K baseline. Both use port 18080.
+- Windows and Linux default to 256K with MTP enabled. Both use port 18080.
 - Weights total approximately 115 GB including the MTP head and vision projector. Weights, binaries
   and raw logs are excluded from Git; transfer or download them separately on Linux.
 - Scripts do not change BIOS, GPU reservations or GRUB/TTM settings, or reboot the host.

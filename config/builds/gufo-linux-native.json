@@ -1,0 +1,29 @@
+{
+  "platform": "linux",
+  "distribution": "Ubuntu 26.10",
+  "kernel_at_build": "7.3.0-10-generic",
+  "date": "2026-11-08",
+  "upstream": "be7bd3be303f6d0f6c24f8ef544d0798b4281684",
+  "source_modified": false,
+  "build_type": "RelWithDebInfo",
+  "extensions": [
+    "qwen38_flash_next"
+  ],
+  "compiler": "Clang 23.0.0rocm7.14 (Ubuntu clang-rocm 10.0+dfsg-0ubuntu1)",
+  "hip_compiler_version": "7.15.0-0000000",
+  "binary": "runtime/linux/gufo/bin/gufo",
+  "binary_bytes": 157865192,
+  "binary_sha256": "470be9ca1cfc24ba0d4aa715d06bd665971ca839c8c70f723e4a06ed5b9cd158",
+  "gpu_architecture": "gfx1151",
+  "model_api_validation": "passed native Linux text/image checks at 32K AR and 128K MTP; matched 21-request Windows 128K suite and exact 307031-token audit at 512K YaRN capacity; full 512K input untested",
+  "packages": {
+    "clang-rocm": "10.0+dfsg-0ubuntu1",
+    "hipcc-rocm": "10.0+dfsg-0ubuntu1",
+    "libamdhip64-7": "10.0-0ubuntu3",
+    "libhipblas3": "10.0-0ubuntu1",
+    "libhipblaslt1": "10.0+dfsg-0ubuntu1",
+    "libhsa-runtime64-1": "10.0+dfsg-0ubuntu2",
+    "librocblas5": "10.0-0ubuntu1",
+    "librocwmma-dev": "10.0-0ubuntu1"
+  }
+}

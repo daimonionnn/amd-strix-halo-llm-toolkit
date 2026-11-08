@@ -6,8 +6,107 @@ future models, engine revisions and Ubuntu runs can be added to this document.
 
 | Model / quantization | Engine | OS | Measured date | Result |
 |---|---|---|---|---|
+| Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [512K configuration, exact 307K replay](#flash-next-512k-ubuntu) |
+| Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [Matched 128K MTP replay](#flash-next-ubuntu) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [512K configuration, 307K input](#flash-next-512k-windows) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [Samsung run](#flash-next-windows) |
+
+<a id="flash-next-512k-ubuntu"></a>
+
+## Flash-Next / Ubuntu / 512K YaRN / exact 307K Windows request
+
+Measured **November 8, 2026, 18:44-18:48 CET**, after the matched 128K suite.
+The same native binary loaded a 524288-token session with `--enable-yarn`,
+MTP draft cap seven, resident vision, prefill chunk 4096 and a 2 GiB host cache.
+The server passed its short text check and received a 30-second cooldown.
+The original Windows `request.json` was replayed unchanged; file-byte identity
+and SHA256 were recorded. Thinking was off, temperature zero, seed 42 and the
+output cap 512. Both runs processed exactly 307031 uncached input tokens.
+
+| Measurement | Windows | Ubuntu |
+|---|---:|---:|
+| Prefill tokens/s | 1496.19 | 1626.62 |
+| Prefill duration | 205.209 s | 188.754 s |
+| Server TTFT | 206.116 s | 188.800 s |
+| Decode tokens/s | 40.59 | 47.92 |
+| Output tokens | 249 | 243 |
+| Exact audit codes | 3/3 | 3/3 |
+| Accepted/proposed MTP drafts | 153/225 | 150/223 |
+| Minimum sampled available system RAM | 12.80 GiB | 20.41 GiB |
+
+Ubuntu's prefill rate was **8.7% higher** and decode rate **18.0% higher** in
+this single synthetic trial. The output was valid JSON, all three codes matched
+(including the code beyond native 256K), and `finish_reason` was `stop`.
+Continuations and output lengths differ, and the configuration caveats in the
+[128K comparison](#flash-next-ubuntu) apply. Client wall time was sampled with
+up to two seconds of polling granularity; precise phase timings above come
+from Gufo. A complete 512K input and general long-document quality remain untested.
+
+Evidence: `logs/experiments/linux-above-256k/20261108T174430Z/` contains exact
+requests/responses, commands, startup logs, live properties, two-second host
+samples, audit checks and `comparison-windows.json`. The server was restored
+to 131072 tokens with MTP and vision afterward and passed the API smoke test.
+At benchmark time the configured Linux default was 32K AR. It was subsequently
+changed to 256K with MTP enabled at the user’s request; the live process remains 128K MTP.
+
+<a id="flash-next-ubuntu"></a>
+
+## Flash-Next / Ubuntu 26.10 / matched Windows benchmark replay
+
+Measured **November 8, 2026, 18:36-18:44 CET**, on the same 128 GiB Strix Halo
+host. Native Gufo v0.31.0 uses the same pinned upstream commit and model
+artifacts as the Windows reference, with the explicit Flash-Next extension.
+Ubuntu's ROCm 10.0 packages report HIP 7.15.0 and Clang 23.0.0rocm7.14;
+Windows used its local WDDM build and bundled TheRock runtime. Native binary
+provenance: [build manifest](../config/builds/gufo-linux-native.json).
+
+Both runs loaded 131072 context tokens, one session, MTP with draft cap seven,
+resident vision, prefill chunk 4096 and a 2 GiB host cache. Thinking was off,
+temperature zero and seed 42. The native server passed text and image checks
+before a 30-second cooldown. The unchanged shared benchmark script ran three
+trials per workload: 768 output tokens for generation and 64 for prefill.
+
+All **21 measured requests completed**, including three 130523-token inputs.
+All reported zero cached prompt tokens. All **24 JSON request payloads**,
+including warmup and calibration, were compared against the original Windows
+artifacts and matched exactly. The Windows reference is the published Samsung
+run `20261108T135042Z` below. Rates are medians of three trials; generation rows
+show decode rates and prefill rows show whole-input prefill rates.
+
+| Workload | Windows tok/s | Ubuntu tok/s | Change |
+|---|---:|---:|---:|
+| prose | 35.48 | 40.61 | +14.5% |
+| code | 61.97 | 71.74 | +15.8% |
+| slovak | 29.83 | 32.68 | +9.5% |
+| prefill-0k | 137.62 | 177.70 | +29.1% |
+| prefill-4k | 1717.70 | 1850.56 | +7.7% |
+| prefill-32k | 1714.53 | 1820.02 | +6.2% |
+| prefill-128k | 1623.27 | 1733.60 | +6.8% |
+
+Actual input lengths match Windows: 54/83/70 tokens for generation,
+21/4230/32654/130523 for prefill. The near-0K result is dominated by fixed
+overhead. For substantial prefill workloads Ubuntu was 6.2-7.7% faster;
+generation was 9.5-15.8% faster in this configuration comparison.
+Minimum sampled available system RAM across the measured requests was
+**30.27 GiB**. Do not add GPU accounting to OS RAM use.
+
+This does not isolate an operating-system effect. The platform builds, runtime
+libraries, memory arrangements and clock/power behavior differ. Linux has
+1 GiB BIOS UMA, a 120 GiB GTT cap and no kdump reservation, with all weights
+on the Samsung 980 PRO. Windows used its previous 64 GiB reservation, WDDM
+budgeting and split storage placement. Although requests and output caps match,
+greedy generated continuations differ across the builds, so MTP acceptance and
+output content also affect throughput. No CPU/GPU power settings were changed
+for the replay. The observed Linux CPU governor was `performance`.
+
+Evidence (ignored by Git):
+`logs/benchmarks/flash-next-gufo/20261108T173627Z/` contains requests, responses,
+trial timings, live properties, `windows-request-parity.json` and
+`comparison-windows.json`. Original Windows artifacts were copied from the
+read-only-mounted Kingston disk into `logs/windows-reference/`.
+`logs/linux/comparison-128k/` contains startup, smoke tests and host settings.
+Supplemental GPU temperature/power/frequency samples began after the early
+generation requests; they are not a full-suite sensor aggregate.
 
 <a id="flash-next-512k-windows"></a>
 
@@ -212,7 +311,8 @@ A meaningful Windows/Ubuntu comparison on this hardware should retain our exact
 model hashes, engine source revision and patches, prompts, sampling, output
 lengths, MTP settings, context capacity and cache policy. Record the platform
 runtime, power/clocks/temperature and actual prompt lengths, then repeat trials.
-Native Ubuntu GPU inference and performance remain unvalidated in this project.
+Native Ubuntu inference and the matched performance replay have since passed;
+see the [Ubuntu results](#flash-next-ubuntu).
 
 ### Context scope
 

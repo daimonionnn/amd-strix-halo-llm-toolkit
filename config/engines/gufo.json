@@ -16,7 +16,8 @@
     },
     "linux": {
       "binary": "runtime/linux/gufo/bin/gufo",
-      "engine_version": "v0.31.0"
+      "engine_version": "v0.31.0",
+      "build_manifest": "config/builds/gufo-linux-native.json"
     }
   }
 }

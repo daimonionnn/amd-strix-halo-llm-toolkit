@@ -18,9 +18,9 @@
       "mtp": true
     },
     "linux": {
-      "model_directory": "~/models/Qwen3.8-Flash-Next",
-      "context": 32768,
-      "mtp": false
+      "model_directory": "~/ai/models/Qwen3.8-Flash-Next",
+      "context": 262144,
+      "mtp": true
     }
   }
 }

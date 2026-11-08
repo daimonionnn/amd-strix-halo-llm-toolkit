@@ -22,7 +22,7 @@ ID is separate from that key and may retain the model vendor's capitalization.
 
 The default profile is `flash-next-gufo`, selecting model key
 `qwen3.8-flash-next-ud-q4-k-xl` and engine `gufo`. Windows resolves to the
-tested WDDM build, 128K, MTP and vision; Linux retains its separate 32K profile.
+tested WDDM build, 256K, MTP and vision; Linux selects 256K with MTP enabled.
 Resolution overlays common settings, then platform settings, then the engine's
 platform installation. Command-line overrides apply last.
 

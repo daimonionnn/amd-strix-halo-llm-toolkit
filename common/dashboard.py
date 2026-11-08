@@ -2,6 +2,7 @@
 import argparse
 import base64
 import binascii
+import errno
 from collections import deque
 import importlib.util
 import json
@@ -407,10 +408,29 @@ def main():
                 "engine": {"id": profile["engine"], "name": profile["engine_name"]},
                 "model_config": {key: model.get(key) for key in ("id", "name", "quantization")}}
     monitor = Monitor(upstream, log_paths, metadata=metadata)
-    server = DashboardServer(("127.0.0.1", args.port), monitor, model["id"])
+    url = f"http://127.0.0.1:{args.port}"
+    try:
+        server = DashboardServer(("127.0.0.1", args.port), monitor, model["id"])
+    except OSError as error:
+        monitor.host.close()
+        if error.errno not in (errno.EADDRINUSE, 10048):
+            raise
+        try:
+            with urlopen(url + "/api/state", timeout=2) as response:
+                existing = json.loads(response.read(1024 * 1024))
+            matches = (isinstance(existing, dict) and existing.get("app") == APP
+                       and existing.get("profile") == bundle["profile"]
+                       and existing.get("upstream") == upstream)
+        except (OSError, ValueError):
+            matches = False
+        if not matches or args.log_file:
+            parser.exit(2, f"Port {args.port} is already in use. Open {url} or select another --port.\n")
+        print(f"Dashboard already running: {url} | {profile['engine_name']} [{bundle['profile']}]: {upstream}", flush=True)
+        if args.open_browser:
+            webbrowser.open(url)
+        return
     thread = threading.Thread(target=monitor.run, daemon=True)
     thread.start()
-    url = f"http://127.0.0.1:{args.port}"
     print(f"Strix Halo dashboard: {url} | {profile['engine_name']} [{bundle['profile']}]: {upstream}", flush=True)
     if args.open_browser:
         webbrowser.open(url)

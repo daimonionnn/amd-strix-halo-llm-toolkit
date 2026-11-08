@@ -1,5 +1,11 @@
 # Testing
 
+Latest native Ubuntu result: text/image checks at 128K MTP, all 21 measured
+Windows-matched benchmark requests (including three 130523-token inputs), and
+the exact 307031-token Windows audit at 512K YaRN capacity passed. All three
+audit codes matched. See [results and comparison limitations](BENCHMARKS.md#flash-next-ubuntu).
+Full 512K input and extended stability remain untested.
+
 The CPU suite passed 17 tests on Windows and 16 on Ubuntu/WSL, with the
 Windows resolver test skipped on WSL. Telemetry analyzer tests cover clipped
 counter intervals, I/O-weighted latency and unavailable-value handling.

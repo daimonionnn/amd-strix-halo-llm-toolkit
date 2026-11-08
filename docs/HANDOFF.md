@@ -88,6 +88,40 @@ and a WDDM-based fix in a separate Windows fork. See [MEMORY.md](MEMORY.md).
 The physical fit of 128K + MTP + vision remains unresolved; do not equate the
 original admission rejection with physical RAM exhaustion.
 
+## Native Ubuntu update: November 8, 2026
+
+Latest benchmark result: the matched Windows 128K MTP suite passed all 21
+measured requests, including three 130523-token inputs, with identical request
+payloads and no prompt-cache reuse. Ubuntu generation medians were 9.5-15.8%
+higher and substantial prefill medians 6.2-7.7% higher than the published
+Windows Samsung reference. The exact 307031-token Windows audit also passed
+at 512K YaRN capacity: 1626.62 prefill tok/s, 47.92 decode tok/s, 3/3 codes.
+The live server is restored to 128K + MTP + vision; the configured Linux default
+is now 256K with MTP enabled at the user’s request. The running process was not
+restarted for this configuration edit. See [benchmarks and limitations](BENCHMARKS.md#flash-next-ubuntu).
+The following paragraphs record earlier native setup stages.
+
+Latest native result: after the user changed BIOS UMA to 1 GiB and rebooted,
+Linux reports about 124.45 GiB OS-visible RAM and 120 GiB GTT; kdump reservation
+is zero. Gufo loaded the 32K AR profile with vision in about 15 seconds.
+Text and image API smoke tests passed. The model and dashboard are running.
+MTP and filled/long contexts remain unvalidated. See [UBUNTU.md](UBUNTU.md).
+The following paragraphs record the earlier preparation and failed load.
+
+Ubuntu 26.10 / kernel 7.3.0-10-generic now has Ubuntu's ROCm 10.0 packages,
+a native build of the pinned Gufo commit (Flash-Next extension), transferred
+weights with all six SHA256 checks passing and working Linux dashboard host
+telemetry. The first guarded model load hit a 48 GiB host-memory cgroup limit;
+no ready API or inference result was obtained.
+
+The user requested a 120 GiB GPU mapping limit. A GRUB drop-in now configures
+`ttm.pages_limit=31457280` for the next boot. Live memory remains unchanged:
+64 GiB VRAM, 30.72 GiB GTT and 61.43 GiB OS-visible RAM. The user must reduce
+the BIOS UMA reservation and reboot manually before retesting; no firmware
+changes or reboot have been performed. Start again with 32K AR, then validate
+MTP and longer contexts. Full details, package identities, failed-run evidence,
+commands and boot rollback: [UBUNTU.md](UBUNTU.md).
+
 ## Continue on Ubuntu
 
 1. Open this project, read `linux/README.md` and collect host diagnostics.
@@ -100,7 +134,9 @@ original admission rejection with physical RAM exhaustion.
    and memory pressure as needed for the actual workload.
 8. Record successes and failures with model, Gufo, runtime and hardware identities.
 
-Native Linux GPU correctness and performance remain unconfirmed. Windows results
+Native Linux short checks, the matched 128K MTP throughput suite and a 307K
+audit at 512K capacity passed. Extended correctness and stability remain
+unconfirmed. Windows results
 are not Linux results. Do not automatically derive BIOS, kernel or host changes
 from the Windows configuration.
 

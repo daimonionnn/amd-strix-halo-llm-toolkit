@@ -42,11 +42,13 @@ class ToolkitTests(unittest.TestCase):
         path = Path("models with spaces")
         command = toolkit.server_command(Path("gufo with spaces"), path, model, profile)
         self.assertEqual(command[command.index("--model") + 1], str(path / model["target"]))
-        self.assertEqual(command[command.index("--speculative") + 1], "off")
+        self.assertEqual(command[command.index("--speculative") + 1], "mtp")
         self.assertEqual(command[command.index("--mmproj") + 1], str(path / model["vision"]))
-        profile["mtp"] = True
-        command = toolkit.server_command(Path("gufo"), path, model, profile)
         self.assertEqual(command[command.index("--mtp-model") + 1], str(path / model["mtp"]))
+        profile["mtp"] = False
+        command = toolkit.server_command(Path("gufo"), path, model, profile)
+        self.assertEqual(command[command.index("--speculative") + 1], "off")
+        self.assertNotIn("--mtp-model", command)
 
     def test_pinned_manifest_matches_launch_and_download_artifacts(self):
         model, _ = toolkit.configuration("windows")
