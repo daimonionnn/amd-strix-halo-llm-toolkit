@@ -6,7 +6,7 @@ Status as of November 7, 2026. Objective: run Qwen3.8-Flash-Next on the same
 Latest result: the local v0.31.0 WDDM build now runs 128K + MTP + vision with
 the original GPU settings. Short text and image checks passed, including MTP
 draft acceptance. The Windows profile selects this binary. Three uncached
-130523-token prompts subsequently passed; see [benchmark results](BENCHMARKS.md#flash-next-windows-baseline).
+130523-token prompts subsequently passed; see [benchmark results](BENCHMARKS.md#flash-next-windows).
 See [BUILD-WDDM.md](BUILD-WDDM.md); older failures below are
 historical evidence, not the current runtime state.
 
@@ -100,8 +100,7 @@ from the Windows configuration.
 
 The Windows Flash-Next fourth shard now resides on C: (Samsung 980 PRO), with
 a native Windows file symbolic link at its original D: path. The original
-Kingston copy is retained with a `.kingston-backup` suffix. See
-[ngram SSD experiment](NGRAM-SSD-COMPARISON.md). Other artifacts remain on D:.
+copy is retained with a `.kingston-backup` suffix. Other artifacts remain on D:.
 When assembling the Ubuntu model directory, include the actual fourth-shard
 contents from C: or the retained D: backup under the manifest's original name;
 do not assume the Windows drive-letter link works under Linux.
