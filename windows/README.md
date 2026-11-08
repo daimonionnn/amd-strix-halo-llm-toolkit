@@ -6,7 +6,7 @@ Gufo v0.31.0 with bundled ROCm 10.0.0; PowerShell 7.
 The selected runtime is now the local `0.31.0-wddm.1` build. It successfully
 loaded 128K + MTP + vision and passed text/image checks with unchanged
 GPU settings. Three uncached 130523-token prompts subsequently passed;
-see [benchmark results](../docs/BENCHMARK-2026-11-07.md). The original build
+see [benchmark results](../docs/BENCHMARKS.md#flash-next-windows-baseline). The original build
 is preserved. See [BUILD-WDDM.md](../docs/BUILD-WDDM.md).
 
 Chat and global monitoring, including external requests:

@@ -148,7 +148,7 @@ def analyze(folder):
               "Telemetry is sampled once per second, so subsecond bursts and boundary attribution have limited resolution. ADLX measurements are driver-reported GPU values; CPU temperature and exact throttling causes were not measured. A/B/A controls some time drift but is not randomized, and the repeated corpus favors caches. These results apply to this warm application workload, not raw NVMe specifications.",
               "The collector and benchmark write small logs to C: in every leg. Loading and cooldown samples are retained but excluded from measured-request summaries. No sensor value is replaced with zero when unsupported.", "",
               "ADLX SDK commit: `32b5a740d42295c5dfe9026b9f52683da0f3af91`. The helper uses read-only performance APIs. Reproduction: `windows/ssd_crossover.py`, `windows/experiment_telemetry.py`, `windows/Select-NgramDrive.ps1`."]
-    report = ROOT / "docs/NGRAM-SSD-ABA-RESULTS.md"
+    report = folder / "report.md"
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(report)
     print(json.dumps(results["comparisons"], indent=2))

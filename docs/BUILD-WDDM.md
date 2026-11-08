@@ -90,7 +90,7 @@ At admission HIP returned zero free bytes, while WDDM reported a budget of
 
 The initial checks were short functional checks. A subsequent benchmark
 completed three uncached 130523-token prompts with MTP and vision enabled;
-see [benchmark results](BENCHMARK-2026-11-07.md). Initial raw evidence:
+see [benchmark results](BENCHMARKS.md#flash-next-windows-baseline). Initial raw evidence:
 `logs/windows/gufo-wddm.stdout.log`, `gufo-wddm-props.json`,
 `gufo-wddm-text.json`, `gufo-wddm-vision.json`, and `wddm-build-5.log`.
 The executable and patch hashes are in the package's `build-manifest.json`.

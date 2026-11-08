@@ -23,7 +23,7 @@ bash linux/start-dashboard.sh
 Windows now runs **128K + MTP + vision** using a local Gufo v0.31.0 build with
 corrected WDDM memory accounting. Text generation, MTP draft acceptance and
 real-image inference passed with the existing GPU reservation. Three uncached
-130523-token prompts also passed. See [benchmark results](docs/BENCHMARK-2026-11-07.md)
+130523-token prompts also passed. See [benchmark results](docs/BENCHMARKS.md#flash-next-windows-baseline)
 and [local patched build](docs/BUILD-WDDM.md).
 
 ## Project layout
@@ -53,9 +53,11 @@ The original runtime is preserved as a 32K AR fallback.
 
 The ngram shard now resides on C: (Samsung 980 PRO), linked from its original
 D: filename. Other weights remain on D:. Repeating the same benchmark showed
-no overall throughput improvement; see [SSD comparison](docs/NGRAM-SSD-RESULTS.md).
-The [instrumented A/B/A follow-up](docs/NGRAM-SSD-ABA-RESULTS.md) found near-equal
+no overall throughput improvement; see [SSD comparison](docs/BENCHMARKS.md#flash-next-windows-ssd-before-after).
+The [instrumented A/B/A follow-up](docs/BENCHMARKS.md#flash-next-windows-ssd-aba) found near-equal
 throughput and no sustained C: disk contention in this cached workload.
+See also the [comparison with public Strix Halo benchmarks](docs/BENCHMARKS.md#public-comparison),
+including operating systems, model revisions and measurement limitations.
 
 ```powershell
 .\windows\Test-Model.ps1

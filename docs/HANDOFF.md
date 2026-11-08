@@ -6,7 +6,7 @@ Status as of November 7, 2026. Objective: run Qwen3.8-Flash-Next on the same
 Latest result: the local v0.31.0 WDDM build now runs 128K + MTP + vision with
 the original GPU settings. Short text and image checks passed, including MTP
 draft acceptance. The Windows profile selects this binary. Three uncached
-130523-token prompts subsequently passed; see [benchmark results](BENCHMARK-2026-11-07.md).
+130523-token prompts subsequently passed; see [benchmark results](BENCHMARKS.md#flash-next-windows-baseline).
 See [BUILD-WDDM.md](BUILD-WDDM.md); older failures below are
 historical evidence, not the current runtime state.
 

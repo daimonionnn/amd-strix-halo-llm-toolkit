@@ -1,12 +1,12 @@
 # Ngram SSD comparison
 
-Latest follow-up: [instrumented Kingston/Samsung/Kingston sequence](NGRAM-SSD-ABA-RESULTS.md).
+Latest follow-up: [instrumented Kingston/Samsung/Kingston sequence](BENCHMARKS.md#flash-next-windows-ssd-aba).
 The fresh runs did not reproduce the original Samsung slowdown.
 
 The requested experiment changes the disk serving the Flash-Next ngram table,
 then repeats the existing generation and uncached prefill benchmark suite.
 
-Completed results: [Kingston versus Samsung](NGRAM-SSD-RESULTS.md). All three
+Completed results: [Kingston versus Samsung](BENCHMARKS.md#flash-next-windows-ssd-before-after). All three
 trials at every size passed, including 130523-token prompts. All 24 request
 bodies and output texts match the original suite. No overall speed improvement
 was observed; the C: placement remains active.
@@ -64,7 +64,7 @@ After activation, start the same profile and repeat:
 ```
 
 Compare against `logs/benchmarks/20261107T192242Z/` and
-[the original benchmark report](BENCHMARK-2026-11-07.md): three 768-token
+[the original benchmark report](BENCHMARKS.md#flash-next-windows-baseline): three 768-token
 generation trials each for prose, code and Slovak, then three prefill trials
 each at 21, 4230, 32654 and 130523 input tokens. Preserve request bodies and
 server settings when comparing.

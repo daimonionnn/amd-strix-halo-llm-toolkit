@@ -6,11 +6,11 @@ All request bodies, resolved settings and output texts matched across legs.
 The CPU suite now passes 17 tests on Windows and 16 on Ubuntu/WSL, with the
 Windows resolver test skipped on WSL. The two new analyzer tests check clipped
 counter intervals, I/O-weighted latency and unavailable-value handling.
-See [A/B/A results](NGRAM-SSD-ABA-RESULTS.md) and [protocol](NGRAM-SSD-ABA.md).
+See [A/B/A results](BENCHMARKS.md#flash-next-windows-ssd-aba) and [protocol](NGRAM-SSD-ABA.md).
 
 Latest Windows result: the local WDDM build passed text/image checks with
 128K + MTP + vision and then completed three uncached 130523-token prompts.
-See [benchmark results](BENCHMARK-2026-11-07.md) and
+See [benchmark results](BENCHMARKS.md#flash-next-windows-baseline) and
 [benchmark method](BENCHMARKS.md). Earlier failed attempts below are historical.
 
 Vision preparation adds an eleventh CPU test covering multimodal input

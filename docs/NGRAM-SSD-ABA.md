@@ -68,6 +68,10 @@ and boundary attribution remain limited by that sampling interval.
 .\runtime\uv\uv.exe run --no-project --python 3.12 python windows/analyze_ssd_crossover.py <experiment-directory>
 ```
 
+The analyzer writes `analysis.json` and `report.md` inside the experiment
+directory. Publish reviewed results in [BENCHMARKS.md](BENCHMARKS.md), including
+the tested configuration and date; rerunning analysis does not rewrite that document.
+
 The runner uses the installed Visual Studio tools only to build the optional
 metrics helper. It does not change GPU settings. The helper loads the installed
 `amdadlx64.dll` and uses AMD SDK commit

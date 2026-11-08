@@ -22,7 +22,7 @@ Read README.md, the relevant platform README and docs/HANDOFF.md before changes.
 - Shared Python tools must use the standard library and run on Python 3.10+.
 - Windows now uses the local v0.31.0 WDDM build: 128K, MTP (draft cap seven)
   and vision loaded and passed text/image checks. Three uncached synthetic
-  130523-token prompts also completed; see docs/BENCHMARK-2026-11-07.md.
+  130523-token prompts also completed; see docs/BENCHMARKS.md#flash-next-windows-baseline.
   See docs/BUILD-WDDM.md for build evidence and reproduction.
   Preserve the original v0.31.0 runtime and 32K AR fallback. Linux GPU support
   remains unvalidated. Always distinguish configured defaults from live state.
@@ -30,7 +30,7 @@ Read README.md, the relevant platform README and docs/HANDOFF.md before changes.
   D: to C:/Models/Qwen3.8-Flash-Next/ngram/ on the Samsung 980 PRO. Its original
   D: file is retained with a .kingston-backup suffix. Other artifacts remain on
   D:. File verification must check the opened target length, not link length.
-  See docs/NGRAM-SSD-RESULTS.md. Do not assume this Windows link works on Linux.
+  See docs/BENCHMARKS.md#flash-next-windows-ssd-before-after. Do not assume this Windows link works on Linux.
 - Do not move or commit runtime binaries, model weights, downloads or raw logs.
   The current Windows server may be using the ignored root runtime/ directory.
 - Resolve project paths from script locations, not the caller's working directory.
