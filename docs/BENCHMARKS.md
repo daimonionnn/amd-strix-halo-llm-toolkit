@@ -14,7 +14,7 @@ future models, engine revisions and Ubuntu runs can be added to this document.
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [512K configuration, exact 307K replay](#flash-next-512k-ubuntu) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [Matched 128K MTP replay](#flash-next-ubuntu) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [512K configuration, 307K input](#flash-next-512k-windows) |
-| Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [Samsung run](#flash-next-windows) |
+| Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [128K baseline](#flash-next-windows) |
 
 <a id="huihui-single-pass"></a>
 
@@ -208,7 +208,7 @@ two-second host/slot samples in `telemetry.jsonl`. Raw files remain local.
 
 ## Tested local configuration
 
-Configuration used for the latest Samsung run below. The existing GPU
+Configuration used for the 128K baseline below. The existing GPU
 reservation, driver and 96 GiB page file were retained.
 
 | Field | Tested value |
@@ -240,10 +240,7 @@ prompt reuse does not disable those caches. No image inputs were benchmarked.
 ## Flash-Next / Windows / Gufo 0.31.0-wddm.1
 
 Measured **November 8, 2026, 14:50-14:59 CET**.
-The ngram shard was verified to resolve to the **Samsung 980 PRO 2TB, C:**;
-other model artifacts remained on D:. Gufo was freshly launched and given a
-30-second post-load cooldown. The user reported Samsung Performance Optimization
-enabled; its exact utility mode was not independently verified.
+Gufo was freshly launched and given a 30-second post-load cooldown.
 
 ### Throughput
 
@@ -269,16 +266,9 @@ Gufo row caching remained active. Mean GPU clock was 2627 MHz, mean/max GPU
 temperature 70.6/85 C, mean driver-reported power 112.7 W and minimum available
 RAM 21.4 GiB. C: averaged 0.63% busy; this includes other processes.
 
-A 2 TB KINGSTON OM8TAP42048K1-A00 NVMe SSD was also tested for ngram storage;
-there was no practical throughput difference in this workload. Samsung remains
-the standard placement.
-
 Evidence (ignored by Git):
 `logs/benchmarks/flash-next-gufo/20261108T135042Z/` contains requests, responses,
-per-trial timings and resolved configuration;
-`logs/experiments/samsung-optimization/20261108T134930Z/` contains storage,
-hardware/build verification and telemetry. No speed benefit is attributed to
-the Samsung optimization setting by this measurement.
+per-trial timings and resolved configuration.
 
 <a id="public-comparison"></a>
 
@@ -286,7 +276,7 @@ the Samsung optimization setting by this measurement.
 
 Research date: November 8, 2026. No new inference benchmark was run for this
 research. Public pages can change after this snapshot. Local reference values
-are the latest Samsung medians listed above.
+are the 128K baseline medians listed above.
 
 ### Finding
 

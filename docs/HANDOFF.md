@@ -148,11 +148,9 @@ unconfirmed. Windows results
 are not Linux results. Do not automatically derive BIOS, kernel or host changes
 from the Windows configuration.
 
-## Windows ngram storage placement
+## Model transfer to Linux
 
-The Windows Flash-Next fourth shard now resides on C: (Samsung 980 PRO), with
-a native Windows file symbolic link at its original D: path. The original
-copy is retained with a `.kingston-backup` suffix. Other artifacts remain on D:.
-When assembling the Ubuntu model directory, include the actual fourth-shard
-contents from C: or the retained D: backup under the manifest's original name;
-do not assume the Windows drive-letter link works under Linux.
+Use the selected Windows profile to locate the model artifacts. When assembling
+the Ubuntu model directory, copy the actual contents of all manifest entries,
+including the fourth shard, under their original filenames. Verify them against
+the manifest; do not assume Windows drive-letter links work under Linux.
