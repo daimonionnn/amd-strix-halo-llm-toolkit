@@ -30,7 +30,7 @@ into the target model's repository identity.
 Registry keys are stable, lowercase identifiers. The served model
 ID is separate from that key and may retain the model vendor's capitalization.
 
-The global and Linux default profile is `flash-next-huihui-gufo`. Its Windows settings request 256K, MTP and vision, but its Windows weights and runtime behavior have not yet been validated. The original `flash-next-gufo` profile remains available explicitly. An optional `linux_profile` in `config/defaults.json` overrides the global selection on Linux. Explicit profile selection takes precedence. See [installation details](HUIHUI.md).
+The global and Linux default profile is `flash-next-huihui-gufo`. On Windows it was validated with Gufo v0.37.0 at 256K + MTP + vision; see [BENCHMARKS.md](BENCHMARKS.md#huihui-windows-v037). The original `flash-next-gufo` profile remains available explicitly. An optional `linux_profile` in `config/defaults.json` overrides the global selection on Linux. Explicit profile selection takes precedence. See [installation details](HUIHUI.md).
 Resolution overlays common settings, then platform settings, then the selected
 engine runtime. Command-line overrides apply last.
 
