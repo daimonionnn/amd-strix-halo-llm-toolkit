@@ -1,13 +1,13 @@
 # Models, engines and run profiles
 
-The project name, AMD Strix Halo LLM Toolkit, already covers multiple models
-and engines. It remains the hardware-oriented workspace for Windows and Ubuntu.
-The configuration now separates three things that change independently:
+The toolkit is organised around one machine and several things that change
+independently: which model, which engine release, and which settings. Each has
+its own registry under `config/`:
 
 | Location | Responsibility |
 |---|---|
 | `config/models/<model-key>.json` | Served model ID, readable name, repository/revision, quantization, target weights, optional MTP/projector, manifest |
-| `config/engines/<engine-key>.json` | Engine identity, adapter name, upstream revision, platform binaries and build provenance |
+| `config/engines/<engine-key>.json` | Engine identity, adapter, pinned releases (commit, Windows ZIP hash) and named runtimes per platform |
 | `config/profiles/<profile-key>.json` | A model-engine combination, inference settings, and Windows/Linux overrides including weight directories |
 | `config/defaults.json` | Selected profile when no profile is supplied |
 | `config/builds/` | Local build hashes and provenance referenced by engine installations |
@@ -30,17 +30,49 @@ into the target model's repository identity.
 Registry keys are stable, lowercase identifiers. The served model
 ID is separate from that key and may retain the model vendor's capitalization.
 
-The global default profile is `flash-next-gufo`, selecting model key
-`qwen3.8-flash-next-ud-q4-k-xl` and engine `gufo`. Windows resolves to the
-tested WDDM build, 256K, MTP and vision; Linux selects 256K with MTP enabled.
-An optional `linux_profile` in `config/defaults.json` selects a Linux-specific
-default while `profile` remains the global/Windows fallback. Explicit `--profile`
-selection takes precedence. This allows a Linux-validated model to be selected
-without registering untested Windows settings. The current Linux override is
-`flash-next-huihui-gufo`, the separately validated Huihui v2 model at 256K with
-MTP and vision; see [installation details](HUIHUI.md).
-Resolution overlays common settings, then platform settings, then the engine's
-platform installation. Command-line overrides apply last.
+The global and Linux default profile is `flash-next-huihui-gufo`. Its Windows settings request 256K, MTP and vision, but its Windows weights and runtime behavior have not yet been validated. The original `flash-next-gufo` profile remains available explicitly. An optional `linux_profile` in `config/defaults.json` overrides the global selection on Linux. Explicit profile selection takes precedence. See [installation details](HUIHUI.md).
+Resolution overlays common settings, then platform settings, then the selected
+engine runtime. Command-line overrides apply last.
+
+## Engine releases and runtimes
+
+`config/engines/gufo.json` separates *what upstream published* from *what is
+installed here*:
+
+```json
+"releases": {
+  "v0.37.0": {"commit": "684b716a...", "windows_zip_sha256": "617c339c..."}
+},
+"platforms": {
+  "windows": {
+    "runtime": "v0.37.0",
+    "runtimes": {
+      "v0.37.0":      {"release": "v0.37.0", "binary": "runtime/gufo-v0.37.0/gufo.exe", "engine_version": "v0.37.0"},
+      "v0.31.0-wddm": {"release": "v0.31.0", "binary": "runtime/gufo-v0.31.0-wddm/gufo.exe",
+                       "build_manifest": "config/builds/gufo-wddm.json", "legacy_cli": true}
+    }
+  }
+}
+```
+
+- `runtime` is the platform default; `--runtime` (Python, Bash) and `-Runtime`
+  (PowerShell) select another one for a single launch. The resolved settings
+  carry `engine_runtime`, `binary`, `engine_version` and the runtime's flags.
+- A runtime with `build_manifest` is a local build; `Install-Gufo.ps1` installs
+  only official releases, verified against `windows_zip_sha256`.
+- `legacy_cli` marks builds older than v0.32.0. Only they receive
+  `--prefill-chunk` and `--draft-tokens`: v0.32.0 deprecated the first (prompts
+  beside decoders are split by layers) and v0.34.0 the second (each model sets
+  its draft width, seven for Flash-Next). Newer releases ignore both with a
+  warning; v0.31.0 still uses `--prefill-chunk`, whose default there is 512.
+- Above the native 262,144 tokens the adapter adds `--enable-yarn`; Gufo
+  rejects the flag at or below that.
+- `linux/build-gufo.sh --release vX.Y.Z` builds any pinned release. The selected
+  Linux runtime installs to its configured prefix, every other release to
+  `runtime/linux/gufo-<release>/`, so a validated binary is never overwritten.
+
+`windows/Project.ps1` mirrors `common/configuration.py`;
+`tests/test_configuration.py` checks that both resolve every runtime identically.
 
 ## Selecting a profile
 
@@ -66,10 +98,14 @@ The Windows model download and verification helpers also accept `-Profile`;
 their Linux equivalents accept `--profile`. Run commands from the project root
 or use absolute script paths. Scripts resolve configuration from their own location.
 
-The Gufo-named scripts remain compatibility entry points. New engine-neutral
-automation should use Start/Stop/Test-Model on Windows or start-model.sh on Linux.
-Gufo build/install scripts stay explicitly engine-specific. Windows runtime
-overrides `Start-Gufo.ps1 -Original` and `-Wddm` still work.
+`Start-Model.ps1` and `start-model.sh` are the only generic launchers. The
+per-model launchers (`Start-FlashNext-*.ps1`, `start-flash-next-*.sh`) fix one
+profile and forward every other option to them, so the script name says which
+weights start. In `Start-Model.ps1` and `Stop-Model.ps1`, `-Original` and
+`-Wddm` are shortcuts for `-Runtime v0.31.0` and `-Runtime v0.31.0-wddm`. The
+Gufo-named Start/Stop/Test wrappers (`Start-Gufo.ps1`, `Stop-Gufo.ps1`,
+`Test-Gufo.ps1`, `start-gufo.sh`) were removed on 2026-11-29. Gufo
+build/install scripts stay explicitly engine-specific.
 
 ## Adding another model
 

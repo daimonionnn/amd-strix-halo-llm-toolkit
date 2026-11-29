@@ -1,7 +1,36 @@
 # Windows to Ubuntu handoff
 
-Status as of November 8, 2026. Objective: run Qwen3.8-Flash-Next on the same
-128 GiB AMD Strix Halo hardware, first on Windows, then on Ubuntu.
+Objective: run Qwen3.8-Flash-Next on one 128 GiB AMD Strix Halo machine, on
+Windows and on native Ubuntu.
+
+## Current state, November 29, 2026
+
+| | Windows 11 | Ubuntu 26.10 |
+|---|---|---|
+| Default runtime | Official Gufo **v0.37.0** | Native Gufo v0.31.0 |
+| Other runtimes | `v0.31.0-wddm` (512K YaRN), `v0.31.0` (32K AR) | v0.37.0 pinned, not built yet |
+| Configured default profile | `flash-next-huihui-gufo`, weights **not installed** on Windows | `flash-next-huihui-gufo`, validated at 256K |
+| Validated profile | `flash-next-gufo` at 256K + MTP + vision | both profiles |
+| Live server | None running at the end of the session | Not checked from Windows |
+
+On Windows, v0.37.0 passed text and image checks, the 128K suite at the same
+speed as the patched build (A/B the same day), and a 258,108-token prompt at
+256K. Its admission keeps 5.5 GiB of host RAM free, so a 256K load can be
+refused when other applications hold memory; one of two attempts was. 512K
+stays on the patched build. See
+[BENCHMARKS.md](BENCHMARKS.md#flash-next-windows-v037).
+
+The BIOS UMA reservation is now 1 GiB on both systems (Windows sees 126.6 GiB);
+the Windows numbers from November 8 below were measured with 64 GiB reserved.
+
+Huihui v2 is installed on Windows and validated at 256K + MTP + vision on v0.37.0
+([results](BENCHMARKS.md#huihui-windows-v037)).
+
+Next steps: build and validate v0.37.0
+on Ubuntu (`bash linux/build-gufo.sh --native --release v0.37.0`), then select
+it in `config/engines/gufo.json`. Both are listed in [TODO.md](../TODO.md).
+
+## November 8, 2026
 
 Latest result: the Windows default is now 256K + MTP + vision. A 512K session
 with `--enable-yarn` loaded and completed one uncached 307031-token request:
@@ -9,8 +38,8 @@ with `--enable-yarn` loaded and completed one uncached 307031-token request:
 passed, and minimum sampled available system RAM 12.80 GiB. Full 512K occupancy
 remains untested. See [results](BENCHMARKS.md#flash-next-512k-windows) and
 [activation/restore commands](../windows/README.md#512k-context-with-yarn).
-The 512K run was a direct engine launch; the PowerShell launcher does not yet
-forward YaRN. The original GPU settings were retained.
+The 512K run was a direct engine launch; since November 29 the launcher adds
+`--enable-yarn` above 262,144 tokens. The original GPU settings were retained.
 
 Earlier 128K short text and image checks passed, including MTP
 draft acceptance. The Windows profile selects this binary. Three uncached
@@ -94,7 +123,7 @@ Current Linux default and live server: `flash-next-huihui-gufo`, Huihui Flash-Ne
 abliterated v2 / UD-Q4_K_XL-V2, at 256K + MTP + vision. Six artifact hashes were
 verified, and text/image/tool checks plus three greedy AR/MTP parity probes
 passed. The shared-Q8_0 predictor comes from the separately pinned original
-Unsloth release. The global/Windows default remains the original profile.
+Unsloth release. The global/Windows default now selects Huihui as well; it was validated on Windows on November 29.
 See [HUIHUI.md](HUIHUI.md) for sources, validation, limitations and selection.
 The benchmark numbers below describe the original Unsloth model.
 

@@ -33,7 +33,7 @@ Check system dependencies and GPU access against the actual Ubuntu version.
 ```bash
 bash linux/diagnose.sh
 python3 -m unittest discover -s tests -v
-bash linux/start-gufo.sh --dry-run
+bash linux/start-model.sh --dry-run
 ```
 
 Diagnostics only read host state and write to `logs/linux/`. Check Ubuntu and
@@ -81,9 +81,9 @@ See [Nix installation](https://nixos.org/download/).
 bash linux/build-gufo.sh
 ```
 
-The script clones Gufo into `runtime/linux/source/gufo`, checks out the exact
-v0.31.0 commit from `config/engines/gufo.json` and builds `#release`.
-The resulting binary is `runtime/linux/gufo/bin/gufo`.
+The script clones Gufo into `runtime/linux/source/gufo`, checks out the commit
+pinned for the selected Linux runtime in `config/engines/gufo.json` (v0.31.0)
+and builds `#release`. The resulting binary is `runtime/linux/gufo/bin/gufo`.
 Existing source modifications are not overwritten. The upstream flake may ask
 to accept its binary cache configuration; the script does not accept it automatically.
 
@@ -107,7 +107,9 @@ use its actual mount path rather than `D:\...`; WSL has its own mount paths.
 # Download only if weights have not been transferred:
 bash linux/download-model.sh
 bash linux/verify-model.sh --sha256
-bash linux/start-gufo.sh
+bash linux/start-model.sh                 # default profile
+bash linux/start-flash-next-huihui.sh     # or name the model: Huihui abliterated v2
+bash linux/start-flash-next-unsloth.sh    # or the original Unsloth weights
 # In a second terminal:
 bash linux/test-api.sh
 ```
@@ -116,7 +118,7 @@ Example with transferred weights:
 
 ```bash
 bash linux/verify-model.sh --model-directory /mnt/data/Models/Qwen3.8-Flash-Next --sha256
-bash linux/start-gufo.sh --model-directory /mnt/data/Models/Qwen3.8-Flash-Next
+bash linux/start-flash-next-unsloth.sh --model-directory /mnt/data/Models/Qwen3.8-Flash-Next
 ```
 
 The server runs in the foreground; stop it with Ctrl+C.
@@ -128,11 +130,30 @@ Use `--context 32768 --no-mtp` to reproduce the original 32K AR baseline.
 After a successful GPU test and memory measurements:
 
 ```bash
-bash linux/start-gufo.sh --mtp
+bash linux/start-model.sh --mtp
 # Stop the previous server before trying a larger context:
-bash linux/start-gufo.sh --mtp --context 131072
+bash linux/start-model.sh --mtp --context 131072
 ```
 
 Launching with 128K capacity does not validate a fully populated 128K context.
+Contexts above 262,144 tokens get `--enable-yarn` automatically, so
+`bash linux/start-model.sh --context 524288` starts a 512K YaRN session.
+
+## Upgrading Gufo
+
+Windows moved to the official v0.37.0 release on 2026-11-29; Linux still runs the
+validated v0.31.0 build. v0.37.0 is pinned in `config/engines/gufo.json`, so it
+can be built beside the current binary without replacing it:
+
+```bash
+bash linux/build-gufo.sh --native --release v0.37.0   # -> runtime/linux/gufo-v0.37.0/
+```
+
+The source checkout moves to the pinned commit only if it has no local changes.
+After the build, add a `v0.37.0` entry under `platforms.linux.runtimes` (binary
+`runtime/linux/gufo-v0.37.0/bin/gufo`, no `legacy_cli`), start it with
+`--runtime v0.37.0` and repeat the checks in [TODO.md](../TODO.md#gufo-v0370-on-ubuntu)
+before making it the default. v0.32.0+ ignore `--prefill-chunk` and
+`--draft-tokens`; the adapter sends them only to runtimes marked `legacy_cli`.
 See [HANDOFF.md](../docs/HANDOFF.md) and [TESTING.md](../docs/TESTING.md)
 for the remaining tests and suggested order of work.

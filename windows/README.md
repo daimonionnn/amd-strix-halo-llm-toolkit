@@ -1,146 +1,145 @@
 # Windows 11
 
-Tested on MS-S1 MAX, Ryzen AI Max+ 395, Radeon 8060S and 128 GiB RAM.
-Gufo v0.31.0 with bundled ROCm 10.0.0; PowerShell 7.
+Tested on the MS-S1 MAX (Ryzen AI Max+ 395, Radeon 8060S, 128 GiB) with
+Windows 11 build 26200, AMD driver 32.0.32015.7029 and PowerShell 7. Windows
+PowerShell 5.1 also runs the scripts.
 
-The selected runtime is now the local `0.31.0-wddm.1` build. It successfully
-loaded 128K + MTP + vision and passed text/image checks with unchanged
-GPU settings. Three uncached 130523-token prompts subsequently passed;
-see [benchmark results](../docs/BENCHMARKS.md#flash-next-windows). The original build
-is preserved. See [BUILD-WDDM.md](../docs/BUILD-WDDM.md).
+The default runtime is the **official Gufo v0.37.0 release**. On 2026-11-29 it
+loaded the original Unsloth Flash-Next at **256K + MTP + vision**, passed the text
+and image checks, completed a 258,108-token prompt (1602 tok/s prefill, 38.7 tok/s
+decode) and ran the 128K benchmark suite at the same speed as the patched v0.31.0
+build. See [results](../docs/BENCHMARKS.md#flash-next-windows-v037).
 
-Chat and global monitoring, including external requests:
+## What is installed on this machine
+
+| Item | Location | State |
+|---|---|---|
+| Gufo v0.37.0 (default runtime) | `runtime/gufo-v0.37.0/` | Installed, validated at 128K and 256K |
+| Gufo 0.31.0-wddm.1 (patched) | `runtime/gufo-v0.31.0-wddm/` | Installed; the only Windows runtime validated at 512K |
+| Gufo v0.31.0 (original) | `runtime/gufo-v0.31.0/` | Installed; 32K AR fallback |
+| Unsloth Qwen3.8-Flash-Next | `C:\Models\Qwen3.8-Flash-Next` | Installed, hashes verified |
+| Huihui Flash-Next abliterated v2 | `C:\Models\Huihui-Qwen3.8-Flash-Next-abliterated-v2` | Installed, hashes verified; validated at 256K + MTP + vision on v0.37.0 |
+
+`config/defaults.json` selects `flash-next-huihui-gufo`. On 2026-11-29 it passed
+the text, image, tool-call and AR/MTP parity checks at 256K on v0.37.0 and ran the
+benchmark suite at the original model's speed
+([results](../docs/BENCHMARKS.md#huihui-windows-v037)). A fresh installation
+downloads and checks the weights with:
 
 ```powershell
-.\windows\Start-Dashboard.ps1
-# Stop only the dashboard; Gufo keeps running:
-.\windows\Stop-Dashboard.ps1
-```
-
-Opens `http://127.0.0.1:18081/`. See the [dashboard guide](../docs/DASHBOARD.md).
-
-Run these commands from the project root for a new installation:
-
-```powershell
-.\windows\Install-Gufo.ps1
-.\windows\Download-Model.ps1
+.\windows\Download-Model.ps1                       # default profile: Huihui, ~115 GB
 .\windows\Verify-Model.ps1 -Sha256
-.\windows\Start-Gufo.ps1
 ```
 
-The runtime and all weights are already installed on this machine.
-Moving the scripts does not require reinstalling or downloading them again.
-Stop the existing server before starting another instance.
+## Start, test, stop
+
+Run from the project root. The server runs in the foreground; stop it with
+Ctrl+C or `Stop-Model.ps1` from another terminal.
 
 ```powershell
-.\windows\Test-Gufo.ps1
-.\windows\Stop-Gufo.ps1
-.\windows\Start-Gufo.ps1 -Context 32768
+.\windows\Start-FlashNext-Unsloth.ps1               # original Unsloth weights
+.\windows\Start-FlashNext-Huihui.ps1                # Huihui abliterated v2
+.\windows\Test-Model.ps1                           # second terminal
+.\windows\Stop-Model.ps1                           # stops whichever model holds the port
 ```
 
-Defaults are selected in [config/defaults.json](../config/defaults.json).
-The current [run profile](../config/profiles/flash-next-gufo.json) contains
-common settings and Windows/Linux overrides. Set `platforms.windows.context`
-to change the Windows default; it is currently `262144` (256K).
-The selected profile also has `mtp: true`, `draft_tokens: 7` and `vision: true`.
-These are requested launcher settings; successful runtime activation must be verified.
-Both `Start-Gufo.ps1` and `Enable-Vision.ps1` read this value. Override it for
-one launch with `Start-Gufo.ps1 -Context 131072`. Changes require a Gufo restart.
-Engine binaries and provenance are in `config/engines/gufo.json`; model identity
-is in `config/models/qwen3.8-flash-next-ud-q4-k-xl.json`.
-Generic entry points are `Start-Model.ps1`, `Stop-Model.ps1` and `Test-Model.ps1`,
-all accepting `-Profile`. See [architecture](../docs/ARCHITECTURE.md).
-Weights are in `C:\Models\Qwen3.8-Flash-Next`; binaries remain in `runtime/`.
-These large files are excluded from Git. Scripts resolve project paths from
-script locations and can run from another working directory.
-Use `-ModelDirectory` to override the weights directory.
-`Start-Gufo.ps1 -DryRun` checks sizes and prints the command without launching Gufo.
+The two named launchers fix the profile and pass every other option to
+`Start-Model.ps1`, the generic launcher, which takes `-Profile`. Options:
+
+| Option | Effect |
+|---|---|
+| `-Profile <key>` | Run profile from `config/profiles/` (`Start-Model.ps1` only) |
+| `-Runtime <name>` | Named runtime from `config/engines/gufo.json`: `v0.37.0`, `v0.31.0-wddm`, `v0.31.0` |
+| `-Wddm`, `-Original` | Shortcuts for `-Runtime v0.31.0-wddm` and `-Runtime v0.31.0` |
+| `-Context <tokens>` | Override the profile context for this launch; above 262,144 adds `--enable-yarn` |
+| `-Mtp`, `-Mtp:$false`, `-NoVision` | Speculative decoding and image input |
+| `-Port`, `-ModelDirectory`, `-Binary` | Other per-launch overrides |
+| `-DryRun` | Check file sizes and print the engine command without starting it |
+
+`Stop-Model.ps1` stops whichever configured Gufo runtime holds the port and
+refuses to touch any other process. `Test-Model.ps1` uses the default profile's
+model ID; pass `-Profile flash-next-gufo` when the original model is running.
+
+The engine log goes to `logs/windows/<profile>/gufo.log` as UTF-8. Port 8080 is
+taken by AgentService on this machine, so the API uses 18080.
 
 ## 512K context with YaRN
 
-The local WDDM build supports `--context 524288 --enable-yarn`. Flash-Next's
-native context is 262144 tokens; above that boundary Gufo applies YaRN, with
-factor two for a 512K session. A 512K session with MTP and vision loaded and
-completed a 307031-token request at **1496.19 prefill tokens/s** and
-**40.59 decode tokens/s**, recovering all three audit codes. Minimum sampled
-available system RAM was 12.80 GiB. These are one-trial measurements;
-full 512K occupancy remains untested. See [results and evidence](../docs/BENCHMARKS.md#flash-next-512k-windows).
-
-The PowerShell launchers do not currently forward a YaRN switch. Use the
-following direct engine command in **PowerShell 7 from the project root**.
-It runs in the foreground and preserves MTP, vision, one session, prefill
-chunk 4096 and a 2 GiB host cache. Stop the current server before launching:
+Flash-Next's native context is 262,144 tokens. Above that Gufo stretches positions
+with YaRN, which needs `--enable-yarn`; the launcher adds it automatically. Only
+the patched build has run 512K on Windows:
 
 ```powershell
-.\windows\Verify-Model.ps1 -Profile flash-next-gufo
-.\windows\Stop-Model.ps1 -Profile flash-next-gufo
-$modelDirectory = 'C:\Models\Qwen3.8-Flash-Next'
-$binary = (Resolve-Path '.\runtime\gufo-v0.31.0-wddm\gufo.exe').Path
-$logDirectory = Join-Path $PWD 'logs/windows/flash-next-gufo'
-New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
-& $binary serve llm `
-    --model "$modelDirectory\UD-Q4_K_XL\Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf" `
-    --host 127.0.0.1 --port 18080 --served-model-name Qwen3.8-Flash-Next `
-    --sessions 1 --context 524288 --enable-yarn `
-    --prefill-chunk 4096 --cache-ram-bytes 2147483648 `
-    --speculative mtp `
-    --mtp-model "$modelDirectory\MTP\mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf" `
-    --draft-tokens 7 --mmproj "$modelDirectory\mmproj-BF16.gguf" `
-    2>&1 | Tee-Object -FilePath (Join-Path $logDirectory 'gufo.log') -Append
+.\windows\Stop-Model.ps1
+.\windows\Start-FlashNext-Unsloth.ps1 -Wddm -Context 524288
 ```
 
-Wait for `event=load_completed` and `event=listening`. In a second PowerShell
-terminal, from the project root, verify the live capacity and API response:
+On 2026-11-08 this loaded a 524,288-token session with MTP and vision and
+completed a 307,031-token request at **1496 tok/s prefill and 40.6 tok/s
+decode**, recovering all three audit codes, the last one past 256K. Minimum
+available RAM was 12.8 GiB. Full 512K occupancy is untested. Details:
+[docs/BENCHMARKS.md](../docs/BENCHMARKS.md#flash-next-512k-windows).
+
+v0.37.0 is not expected to admit 512K: it caps state by free host RAM minus a
+fixed 5.5 GiB margin, and a 512K session needs about 20 GB of state. Check the
+live state after starting:
 
 ```powershell
-Invoke-RestMethod 'http://127.0.0.1:18080/ready'
 $props = Invoke-RestMethod 'http://127.0.0.1:18080/props'
-$props.default_generation_settings.n_ctx # Expected: 524288
-$props.modalities.vision # Expected: True
-Invoke-RestMethod 'http://127.0.0.1:18080/slots' | ConvertTo-Json -Depth 5
-.\windows\Test-Model.ps1 -Profile flash-next-gufo
+$props.build_info                               # runtime actually serving
+$props.default_generation_settings.n_ctx        # loaded context
+$props.modalities.vision
 ```
 
-The slot should report `n_ctx: 524288` and `speculative: true`. A short API
-test checks the server but does not exercise YaRN above 256K. The measured
-307K request did cross that boundary. Allow output tokens within the total
-context limit. Simply changing the profile context to 524288 is insufficient
-because above-native contexts also require `--enable-yarn`.
+Return to the default runtime with `Stop-Model.ps1` and a launch without `-Wddm`.
 
-To return to the configured 256K default, stop the foreground process with
-Ctrl+C (or use the stop command below in another terminal), then run:
+## Memory on Windows
+
+Weights live in shared system RAM. HIP reports zero free device memory once
+they are loaded, so admission depends on the DXGI budget instead:
+
+- **v0.37.0** (upstream since v0.33.0): free = min(DXGI budget − usage,
+  available host RAM − 5.5 GiB). At 256K it needs ~10.2 GB of state, so roughly
+  16 GB of available RAM after the weights load. When an application holds more,
+  Gufo exits with `no session fits at this context, reduce --context`.
+- **0.31.0-wddm.1** (our patch): free = DXGI budget − usage, with no host-RAM
+  margin. That is why it still loads 512K, and also why a full 512K session can
+  leave Windows with little memory.
+
+Each load logs `event=state_capacity` (v0.37.0) or `[memory] source=wddm`
+(patched build) with the figures used. Background: [docs/MEMORY.md](../docs/MEMORY.md).
+
+## New installation
 
 ```powershell
-.\windows\Stop-Model.ps1 -Profile flash-next-gufo
-.\windows\Start-Model.ps1 -Profile flash-next-gufo
+.\windows\Install-Gufo.ps1                 # pinned v0.37.0 ZIP (SHA256-checked) and uv 0.13.7
+.\windows\Download-Model.ps1
+.\windows\Verify-Model.ps1 -Sha256
+.\windows\Start-FlashNext-Huihui.ps1      # the default profile's model
 ```
 
-The 512K command does not modify the profile default. Omit `--enable-yarn`
-when using the native 256K context; Gufo rejects this flag at native or smaller
-contexts. Linux GPU operation at either capacity remains unvalidated.
+`Install-Gufo.ps1 -Runtime v0.31.0` installs the original release instead. The
+patched build is compiled by `Build-Gufo-Wddm.ps1`; see
+[docs/BUILD-WDDM.md](../docs/BUILD-WDDM.md). Weights, binaries and logs stay out
+of Git. Scripts resolve paths from their own location, so they work from any
+working directory.
 
-## Historical Windows baseline
+## Dashboard, vision and setup helpers
 
-The last verified baseline used one session, a configured 32K context, a 2 GiB host
-cache and MTP disabled. Loading and a short API response have been verified;
-a fully populated 32K context has not been tested.
+```powershell
+.\windows\Start-Dashboard.ps1     # http://127.0.0.1:18081/
+.\windows\Stop-Dashboard.ps1      # Gufo keeps running
+```
 
-MTP with 32K failed session memory admission. The MTP head is downloaded.
-The current experiment is a local build with corrected Windows memory
-accounting, keeping the current GPU reservation. See
-[BUILD-WDDM.md](../docs/BUILD-WDDM.md). Increasing the reservation has not been
-shown necessary. Scripts do not change GPU settings or restart Windows.
-The existing 96 GiB page file was left unchanged.
+See [docs/DASHBOARD.md](../docs/DASHBOARD.md). `Enable-Vision.ps1` restarts the
+server with the projector and runs the image check ([docs/VISION.md](../docs/VISION.md)).
+`Complete-Setup.ps1` optionally runs SHA256 verification, a background launch and
+the API test; run it only while no server is listening. Neither installs a service.
 
-API: `http://127.0.0.1:18080/v1`, model `Qwen3.8-Flash-Next`.
-Thinking is enabled by default. Port 8080 is occupied by AgentService.
+## History
 
-New API checks and automated setup write to `logs/windows/`.
-The original server writes to `logs/gufo-32k-ar.log`; historical logs are preserved.
-`Complete-Setup.ps1` optionally automates SHA256 verification, background launch
-and an API test. Run it only when no server is listening. It installs no service.
-
-Detailed results are in the [handoff](../docs/HANDOFF.md).
-
-Vision projector installation and image upload are prepared. Activate and test
-them with `windows/Enable-Vision.ps1`; see [VISION.md](../docs/VISION.md).
+The first Windows runs (2026-11-07, 64 GiB BIOS GPU reservation) only loaded
+32K without MTP: HIP's free-memory figure was zero after the weights, so 32K MTP
+and 128K MTP + vision failed admission. The local WDDM patch fixed that for
+v0.31.0; upstream fixed it in v0.33.0. Logs from those runs are kept under
+`logs/` and summarised in [docs/HANDOFF.md](../docs/HANDOFF.md).

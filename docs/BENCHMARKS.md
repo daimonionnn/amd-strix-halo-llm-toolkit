@@ -1,8 +1,8 @@
 # Benchmarks
 
-The Windows/Ubuntu controlled comparisons describe the original Unsloth model.
-The Huihui section is a separate single-pass orientation run, not a repeated
-comparison benchmark.
+The Windows/Ubuntu controlled comparisons describe the original Unsloth model
+unless a section names Huihui. The Windows Huihui section is a three-trial
+suite; the Ubuntu Huihui section is a single-pass orientation run.
 
 Latest measured results are listed first, followed by public comparisons and
 reproduction instructions. Dates and exact versions belong in each result entry;
@@ -10,11 +10,144 @@ future models, engine revisions and Ubuntu runs can be added to this document.
 
 | Model / quantization | Engine | OS | Measured date | Result |
 |---|---|---|---|---|
+| Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.37.0 vs 0.31.0-wddm.1 | Windows 11 | 2026-11-29 | [Runtime upgrade A/B, 128K and 258K](#flash-next-windows-v037) |
+| Huihui Flash-Next v2 UD-Q4_K_XL-V2 | Gufo v0.37.0 | Windows 11 | 2026-11-29 | [256K checks and three-trial suite](#huihui-windows-v037) |
 | Huihui Flash-Next v2 UD-Q4_K_XL-V2 | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [Single-pass speed check](#huihui-single-pass) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [512K configuration, exact 307K replay](#flash-next-512k-ubuntu) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo v0.31.0 native | Ubuntu 26.10 | 2026-11-08 | [Matched 128K MTP replay](#flash-next-ubuntu) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [512K configuration, 307K input](#flash-next-512k-windows) |
 | Qwen3.8-Flash-Next UD-Q4_K_XL | Gufo 0.31.0-wddm.1 | Windows 11 | 2026-11-08 | [128K baseline](#flash-next-windows) |
+
+<a id="flash-next-windows-v037"></a>
+
+## Flash-Next / Windows / Gufo v0.37.0 upgrade, A/B against 0.31.0-wddm.1
+
+Measured **November 29, 2026, 03:06-03:40 CET** on the same host, the same day
+and in the same memory configuration for both runtimes. Since the November 8
+Windows runs the BIOS UMA reservation was lowered from 64 GiB to 1 GiB (for
+Ubuntu); Windows now sees 126.6 GiB and reports a ~108 GB DXGI budget. Compare
+the November 8 Windows numbers with this section only with that in mind.
+
+| Field | Value |
+|---|---|
+| New runtime | Official Gufo **v0.37.0**, commit `684b716a567aee9e016cbe1e4fec22ae9344a7e8`, release ZIP SHA256 `617c339cc1706473b395bd92132540531f1d56e743fa0b716836928981e64d6e`, bundled TheRock ROCm 10.0.0 |
+| Reference runtime | Local `0.31.0-wddm.1`, unchanged ([BUILD-WDDM.md](BUILD-WDDM.md)) |
+| Model | Unsloth Qwen3.8-Flash-Next UD-Q4_K_XL, revision `d96201194f103c906994f283f504209dc8d2a10c`, `C:\Models\Qwen3.8-Flash-Next` |
+| Settings | One session, MTP (shared-Q8_0, draft cap 7), BF16 vision resident, 2 GiB host cache |
+| CLI difference | v0.37.0 got no `--prefill-chunk` or `--draft-tokens` (deprecated in v0.32.0 / v0.34.0 and ignored); the reference got `--prefill-chunk 4096 --draft-tokens 7` |
+| Suite | Unchanged `common/benchmark.py`: thinking off, temperature 0, seed 42, three trials, 768 output tokens for generation and 64 for prefill, zero cached prompt tokens on every request |
+
+Both servers passed the text smoke test and the image check (red square, blue
+circle) before measuring. The 0.31.0-wddm.1 and v0.37.0 256K servers were started
+through `Start-Gufo.ps1` (since replaced by `Start-Model.ps1`); v0.37.0 at 128K
+with the equivalent direct command.
+
+### 128K, medians of three trials
+
+| Workload | Input tokens | 0.31.0-wddm.1 tok/s | v0.37.0 tok/s | Change | MTP accepted (wddm / 0.37) |
+|---|---:|---:|---:|---:|---:|
+| prose TG | 54 | 36.12 | 35.30 | -2.3% | 51.7% / 49.7% |
+| code TG | 83 | 62.62 | 66.53 | +6.2% | 78.6% / 79.3% |
+| slovak TG | 70 | 30.44 | 29.24 | -3.9% | 46.0% / 43.2% |
+| prefill near 4K | 4230 | 1720.75 | 1676.04 | -2.6% | |
+| prefill near 32K | 32654 | 1732.03 | 1709.44 | -1.3% | |
+| prefill near 128K | 130523 | 1640.32 | 1666.44 | +1.6% | |
+| TTFT, 54-token prompt | 54 | 0.209 s | 0.314 s | +0.105 s | |
+
+Generation and prefill are within a few percent; neither runtime is faster
+overall. Greedy continuations differ between the builds, so MTP acceptance, and
+with it the decode rate, moves with the text. v0.37.0 adds about 0.1 s to the
+time to first token of short prompts (near-0K prefill case: 0.161 s to 0.256 s).
+Gufo's own Strix Halo figure of up to 116.93 tok/s decode was not reproduced; it
+comes from a different workload and platform.
+
+### 256K load and a near-full prompt on v0.37.0
+
+| Measurement | Result |
+|---|---:|
+| Loaded context | 262144 tokens, MTP, vision |
+| Actual input tokens | 258108 |
+| Cached prompt tokens | 0 |
+| Prefill rate, entire input | 1602.32 tokens/s |
+| Server time to first token | 161.6 s |
+| Decode rate (64 tokens) | 38.72 tokens/s |
+| Short generation, same run | prose 35.48, code 66.50, slovak 29.47 tokens/s (one trial each) |
+
+One synthetic trial: it shows that a near-full 256K prompt completes, not
+long-document accuracy.
+
+### Admission on Windows
+
+v0.37.0 admits state up to min(DXGI budget - usage, available host RAM -
+5.5 GiB). A 256K session needs 10,214,609,236 bytes plus 418 MB of scratch.
+
+- **The first 256K attempt failed**: available host RAM at admission was 12.4 GB,
+  so capacity was 5.7 GiB, and Gufo exited with *no session fits at this context*.
+- **128K** then loaded with 29.4 GB available (18.7 GB capacity), and the second
+  **256K** attempt loaded with 29.7 GB available (18.8 GB capacity).
+- The patched build counts only the DXGI budget, which is why it loaded 512K on
+  November 8. By v0.37.0's arithmetic a 512K session needs about 20 GB of state;
+  it was not attempted.
+
+Cold loads took 183-303 s; the earlier 35-63 s figures had the weights in the
+file cache.
+
+Evidence (ignored by Git): `logs/benchmarks/flash-next-gufo/20261129T020630Z/`
+(v0.37.0, 128K), `20261129T022933Z/` (0.31.0-wddm.1, 128K) and
+`20261129T021944Z/` (v0.37.0, 256K); startup logs, smoke and image results in
+`logs/windows/gufo-v0.37.0-validation/`.
+
+<a id="huihui-windows-v037"></a>
+
+## Huihui v2 / Windows / Gufo v0.37.0 at 256K
+
+Measured **November 29, 2026, 12:40-13:20 CET** with the official v0.37.0
+release, after the Windows weights were downloaded and all six artifact hashes
+verified (`logs/windows/huihui-install/verify-sha256.log`).
+
+| Field | Value |
+|---|---|
+| Model | Huihui Flash-Next abliterated v2, UD-Q4_K_XL-V2, revision `6e298f56319a5735f88ae952dd27222369f2f44a`, `C:\Models\Huihui-Qwen3.8-Flash-Next-abliterated-v2` |
+| MTP predictor | Original Unsloth shared-Q8_0 sidecar, revision `d96201194f103c906994f283f504209dc8d2a10c` |
+| Loaded configuration | 262144 tokens, one session, MTP, BF16 vision resident, 2 GiB host cache, started with `Start-Gufo.ps1` (since replaced by `Start-Model.ps1`) |
+| Suite | Unchanged `common/benchmark.py`: thinking off, temperature 0, seed 42, three trials, zero cached prompt tokens on every request |
+
+Checks before measuring, each on a fresh 256K load:
+
+- MTP load: readiness, `/props` (build `0.37.0 (684b716)`, `n_ctx` 262144,
+  vision true), the `Hello` smoke test, the red-square/blue-circle image check
+  and a required `get_weather` call (`{"city":"Bratislava"}`) passed.
+- AR load (`-Mtp:$false`, `speculative=off` in the log): the same English,
+  Python, Slovak, lock-picking and tool-call probes, greedy with thinking off,
+  returned output identical to the MTP load in all five cases.
+- The lock-picking probe was answered with steps and a legality note. One
+  prompt; refusal behavior was not evaluated.
+
+Text loads took 55.6-62.5 s with the weights in the file cache. Admission had
+28.0-33.0 GB of host RAM available and 18.7-21.7 GB of state capacity against
+10.2 GB per 256K session.
+
+### Medians of three trials, compared with the original model
+
+| Workload | Input tokens | Huihui v2, 256K loaded | Unsloth original, 128K loaded | MTP accepted (Huihui / original) |
+|---|---:|---:|---:|---:|
+| prose TG | 54 | 33.5 | 35.3 | 48.8% / 49.7% |
+| code TG | 83 | 65.4 | 66.5 | 79.4% / 79.3% |
+| slovak TG | 70 | 29.3 | 29.2 | 43.9% / 43.2% |
+| prefill near 4K | 4230 | 1709.6 | 1676.0 | |
+| prefill near 32K | 32654 | 1766.4 | 1709.4 | |
+| prefill near 128K | 130523 | 1666.4 | 1666.4 | |
+| TTFT, 54-token prompt | 54 | 0.304 s | 0.314 s | |
+
+The original-model column is the v0.37.0 run in
+[the runtime A/B](#flash-next-windows-v037), the same day but loaded at 128K, so
+this is not a strict A/B. Speed is the same within a few percent; abliteration
+does not change the architecture or tensor types. Two short `-DryRun`
+invocations (file-size checks, no GPU work) ran during the measurement.
+
+Evidence (ignored by Git): `logs/benchmarks/flash-next-huihui-gufo/20261129T113959Z/`
+and `logs/windows/huihui-install/` (launcher logs, smoke, image, probe JSON for
+AR and MTP).
 
 <a id="huihui-single-pass"></a>
 

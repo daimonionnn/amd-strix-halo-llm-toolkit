@@ -67,7 +67,7 @@ class ToolkitTests(unittest.TestCase):
         self.assertNotIn("--mtp-model", command)
 
     def test_pinned_manifest_matches_launch_and_download_artifacts(self):
-        model, _ = toolkit.configuration("windows")
+        model, _ = toolkit.configuration("windows", "flash-next-gufo")
         manifest = toolkit.read_json(ROOT / model["manifest"])
         paths = [entry["path"] for entry in manifest]
         self.assertEqual(len(paths), len(set(paths)))

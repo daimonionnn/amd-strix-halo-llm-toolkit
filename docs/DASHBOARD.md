@@ -119,4 +119,6 @@ sends real short requests. It checks chat, streamed timings, external activity,
 cancellation and mobile layout. Results and screenshots go to `logs/<platform>/`,
 which is excluded from Git.
 
-Metric contract: [Gufo v0.31.0 metrics](https://github.com/gufo-org/gufo/blob/v0.31.0/docs/SERVER.md#metrics).
+Metric contract: [Gufo v0.31.0 metrics](https://github.com/gufo-org/gufo/blob/v0.31.0/docs/SERVER.md#metrics)
+and [v0.37.0 metrics](https://github.com/gufo-org/gufo/blob/v0.37.0/docs/server.md#metrics). On 2026-11-29 the
+dashboard read v0.37.0's `/metrics`, `/slots`, `/props` and request log lines unchanged.

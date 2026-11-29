@@ -66,7 +66,7 @@ cache option (`--cache-ram-gb`), so do not reuse all v0.31.0 arguments verbatim.
 From PowerShell 7 in the project root:
 
 ```powershell
-.\windows\Stop-Gufo.ps1
+.\windows\Stop-Model.ps1
 & .\runtime\gufo-win-v0.5.0\gufo-windows-v0.5.0\bin\gufo.exe serve llm `
   --model D:\Models\Qwen3.8-Flash-Next\UD-Q4_K_XL\Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf `
   --mtp-model D:\Models\Qwen3.8-Flash-Next\MTP\mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf `
@@ -78,7 +78,7 @@ From PowerShell 7 in the project root:
 ```
 
 This runs in the foreground; stop the experiment with Ctrl+C. The normal
-Stop-Gufo helper intentionally trusts only the selected original binary.
+Stop-Model helper intentionally trusts only the configured runtime binaries.
 Use another terminal to inspect `/props` and `/slots`, then run the text and
 vision checks. A full 128K context and MTP draft acceptance also need testing;
 successful startup alone is insufficient. The dashboard's global API metrics
@@ -88,7 +88,7 @@ to the dashboard with `--log-file`.
 To restore the known working server after stopping the experiment:
 
 ```powershell
-.\windows\Start-Gufo.ps1 -Context 32768 -Mtp:$false
+.\windows\Start-FlashNext-Unsloth.ps1 -Context 32768 -Mtp:$false
 ```
 
 ## Sources

@@ -3,6 +3,25 @@
 Planned work only. These entries do not register untested engines or models,
 install software, or change the running server.
 
+## Gufo v0.37.0 on Ubuntu
+
+- [ ] Build it beside the validated binary: `bash linux/build-gufo.sh --native --release v0.37.0`
+      (installs to `runtime/linux/gufo-v0.37.0/`). Record compiler and package versions in a new `config/builds/` manifest.
+- [ ] Add a `v0.37.0` Linux runtime entry (without `legacy_cli`) and run the 32K AR, 128K MTP and 256K checks, text and image.
+- [ ] Replay the matched 128K suite and the 307K audit at 512K YaRN against the v0.31.0 results; check whether the Linux admission path behaves like Windows' host-RAM margin.
+- [ ] Select it as the Linux `runtime` only after those pass.
+
+## Huihui on Windows
+
+- [x] Download the default profile's weights to `C:\Models\Huihui-Qwen3.8-Flash-Next-abliterated-v2` and verify all hashes (2026-11-29; evidence in `logs/windows/huihui-install/`).
+- [x] Run text, image, tool-call and AR/MTP parity checks on v0.37.0 at 256K, then the benchmark suite (2026-11-29; [results](docs/BENCHMARKS.md#huihui-windows-v037)).
+- [ ] Evaluate refusal behavior and answer quality against the original model; only single probes exist so far.
+
+## Windows runtime follow-ups
+
+- [ ] Re-run the 512K / 307K audit on v0.37.0 once upstream allows a smaller host margin, or confirm the refusal and its numbers.
+- [ ] Track the ~0.1 s longer TTFT on short prompts in v0.37.0 against later releases.
+
 ## Optional LlamaStash integration
 
 - [ ] Evaluate and pin a suitable [LlamaStash](https://github.com/llamastash/llamastash) release.

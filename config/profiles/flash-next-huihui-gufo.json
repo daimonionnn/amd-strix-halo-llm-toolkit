@@ -16,6 +16,11 @@
       "model_directory": "~/ai/models/Huihui-Qwen3.8-Flash-Next-abliterated-v2",
       "context": 262144,
       "mtp": true
+    },
+    "windows": {
+      "model_directory": "C:\\Models\\Huihui-Qwen3.8-Flash-Next-abliterated-v2",
+      "context": 262144,
+      "mtp": true
     }
   }
 }

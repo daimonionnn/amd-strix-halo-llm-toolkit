@@ -4,6 +4,14 @@ This experimental build retains Gufo v0.31.0's model reader and uses the
 Windows process GPU budget for Flash-Next memory admission, MTP width selection
 and snapshot headroom. Linux keeps the HIP query. This is not an upstream release.
 
+> **Status since 2026-11-29:** no longer the default Windows runtime. Upstream
+> Gufo v0.33.0 added the same idea ([#910](https://github.com/gufo-org/gufo/pull/910):
+> admission reads the DXGI budget on Windows iGPUs), and the official v0.37.0
+> release now runs 256K + MTP + vision here. Upstream also caps admission by
+> available host RAM minus 5.5 GiB, which this build does not, so this build is
+> kept as runtime `v0.31.0-wddm` for **512K with YaRN** only. It is not being
+> ported to newer releases. See [the A/B results](BENCHMARKS.md#flash-next-windows-v037).
+
 ## Pinned inputs
 
 - Gufo: `be7bd3be303f6d0f6c24f8ef544d0798b4281684` (v0.31.0).
@@ -44,19 +52,20 @@ that a genuinely truncated header is rejected. The package goes to
 After successful build and with no server listening, select it explicitly:
 
 ```powershell
-.\windows\Start-Gufo.ps1 -Wddm -Context 131072 -Mtp
+.\windows\Start-FlashNext-Unsloth.ps1 -Wddm -Context 131072 -Mtp
 ```
 
-Stop it with Ctrl+C, or `windows/Stop-Gufo.ps1 -Wddm` from another terminal.
-The successful WDDM build is selected by `config/engines/gufo.json` for Windows, so the
-normal `Start-Gufo.ps1` command selects it too. To restore the original runtime:
+Stop it with Ctrl+C, or `windows/Stop-Model.ps1 -Wddm` from another terminal.
+The Windows default runtime in `config/engines/gufo.json` is now the official
+v0.37.0 release, so a launch without `-Wddm` uses that. To run the original
+v0.31.0 32K AR fallback:
 
 ```powershell
-.\windows\Stop-Gufo.ps1
-.\windows\Start-Gufo.ps1 -Original -Context 32768 -Mtp:$false
+.\windows\Stop-Model.ps1
+.\windows\Start-FlashNext-Unsloth.ps1 -Original -Context 32768 -Mtp:$false
 ```
 
-Use `Stop-Gufo.ps1 -Original` when stopping that original runtime.
+Use `Stop-Model.ps1 -Original` when stopping that original runtime.
 
 The first successful DXGI query prints `[memory] source=wddm` with raw HIP
 free bytes and WDDM local/shared budgets and usage. The adapter is matched by

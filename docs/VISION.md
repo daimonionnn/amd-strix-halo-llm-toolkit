@@ -35,7 +35,7 @@ The helper verifies the projector, refuses to interrupt an active request,
 restarts Gufo in the background, checks `/props`, runs a real image test,
 restarts the dashboard and opens the browser. It reloads the model once.
 On memory failure, inspect `logs/windows/gufo-vision*.log` and try a smaller
-context, such as `Start-Gufo.ps1 -Context 16384`. To restore AR, explicitly pass
+context, such as `Start-Model.ps1 -Context 16384`. To restore AR, explicitly pass
 `-Mtp:$false`. `-NoVision` only omits the explicit projector argument; Gufo may
 still auto-discover the downloaded projector, so it does not force text-only mode.
 
@@ -43,7 +43,7 @@ still auto-discover the downloaded projector, so it does not force text-only mod
 
 ```bash
 bash linux/download-model.sh
-bash linux/start-gufo.sh
+bash linux/start-model.sh
 # In another terminal:
 python3 tests/vision_smoke.py
 bash linux/start-dashboard.sh

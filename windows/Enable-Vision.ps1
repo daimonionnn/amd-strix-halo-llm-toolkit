@@ -11,17 +11,17 @@ $projector = Join-Path $WindowsConfig.model_directory $ModelConfig.vision
 if ((Get-FileHash -LiteralPath $projector -Algorithm SHA256).Hash -ne $entry.sha256) {
     throw 'Vision projector SHA256 mismatch.'
 }
-$url = "http://$($WindowsConfig.host):$($WindowsConfig.port)"
+$url = "http://$(Get-ClientHost $WindowsConfig.host):$($WindowsConfig.port)"
 if (Get-NetTCPConnection -State Listen -LocalPort $WindowsConfig.port -ErrorAction SilentlyContinue) {
     $slots = Invoke-RestMethod "$url/slots" -TimeoutSec 5
     if (@($slots | Where-Object is_processing).Count -gt 0) {
         throw 'Gufo is busy. Retry after the current request finishes.'
     }
-    & (Join-Path $PSScriptRoot 'Stop-Gufo.ps1') -Profile $Profile
+    & (Join-Path $PSScriptRoot 'Stop-Model.ps1') -Profile $Profile
 }
 New-Item -ItemType Directory -Path $WindowsLogDirectory -Force | Out-Null
 $shellPath = (Get-Process -Id $PID).Path
-$arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Context {1}' -f (Join-Path $PSScriptRoot 'Start-Gufo.ps1'),$Context
+$arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Context {1}' -f (Join-Path $PSScriptRoot 'Start-Model.ps1'),$Context
 $arguments += ' -Profile "{0}"' -f $Profile
 $worker = Start-Process -FilePath $shellPath -ArgumentList $arguments -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput (Join-Path $WindowsLogDirectory 'gufo-vision.stdout.log') `
@@ -30,7 +30,7 @@ $worker.Id | Set-Content (Join-Path $WindowsLogDirectory 'server-launcher.pid')
 $ready = $false
 for ($attempt = 0; $attempt -lt 150; $attempt++) {
     if ($worker.HasExited) {
-        throw 'Vision startup failed. See logs/windows/gufo-vision*.log. If memory is insufficient, try windows/Start-Gufo.ps1 -Context 16384, or -NoVision for text-only mode.'
+        throw 'Vision startup failed. See logs/windows/gufo-vision*.log. If memory is insufficient, try windows/Start-Model.ps1 -Context 16384, or -NoVision for text-only mode.'
     }
     try {
         $null = Invoke-RestMethod "$url/ready" -TimeoutSec 2

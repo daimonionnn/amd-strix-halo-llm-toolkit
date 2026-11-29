@@ -62,11 +62,19 @@ extended stability and the repeated comparison benchmark suite have not been
 tested for Huihui. A later single-pass speed check is recorded below. Existing Windows/Ubuntu throughput tables describe the
 original Unsloth model, not this derivative.
 
+## Windows validation
+
+On November 29, 2026 the Windows weights were downloaded to
+`C:\Models\Huihui-Qwen3.8-Flash-Next-abliterated-v2` and all six hashes verified.
+On the official Gufo v0.37.0 release at 256K + MTP + vision, readiness, smoke,
+image and tool-call checks passed, and five greedy probes matched between AR and
+MTP loads. The three-trial suite ran at the original model's speed; see
+[BENCHMARKS.md](BENCHMARKS.md#huihui-windows-v037).
+
 ## Selection and startup
 
 `config/defaults.json` now selects `flash-next-huihui-gufo` through its
-Linux-specific `linux_profile`. The global/Windows fallback remains
-`flash-next-gufo`; no untested Windows Huihui profile is registered.
+Linux-specific `linux_profile`. The global/Windows default also selects `flash-next-huihui-gufo`. Its Windows directory is `C:\Models\Huihui-Qwen3.8-Flash-Next-abliterated-v2`; it was installed and validated there on November 29 (above).
 
 The current native server and dashboard use Huihui with **256K + MTP + vision**.
 For subsequent starts after stopping the running instances:

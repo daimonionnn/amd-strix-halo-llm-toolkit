@@ -31,7 +31,7 @@ try {
         Set-Content (Join-Path $logDirectory 'model-verification.txt')
     Write-SetupStatus 'loading' "Loading Gufo with $($WindowsConfig.sessions) session(s), $($WindowsConfig.context) context tokens; MTP=$Mtp."
     $shellPath = (Get-Process -Id $PID).Path
-    $launcher = Join-Path $PSScriptRoot 'Start-Gufo.ps1'
+    $launcher = Join-Path $PSScriptRoot 'Start-Model.ps1'
     $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -ModelDirectory "{1}" -Port {2}' -f $launcher,$ModelDirectory,$Port
     $arguments += ' -Profile "{0}"' -f $Profile
     if ($Mtp) { $arguments += ' -Mtp' } else { $arguments += ' -Mtp:$false' }

@@ -18,14 +18,17 @@ Read README.md, the relevant platform README and docs/HANDOFF.md before changes.
   Windows/Linux overrides; config/defaults.json selects the default profile.
   Keep engine-specific CLI translation in common/engines. Do not add untested
   engine/model entries with guessed revisions, filenames or capabilities.
-  See docs/ARCHITECTURE.md. Existing Gufo scripts are compatibility entry points.
+  See docs/ARCHITECTURE.md. Start/Stop/Test-Model.ps1 and start-model.sh are the
+  generic scripts; per-model launchers fix one profile.
 - Shared Python tools must use the standard library and run on Python 3.10+.
-- Windows now uses the local v0.31.0 WDDM build: 128K, MTP (draft cap seven)
-  and vision loaded and passed text/image checks. Three uncached synthetic
-  130523-token prompts also completed; see docs/BENCHMARKS.md#flash-next-windows.
-  See docs/BUILD-WDDM.md for build evidence and reproduction.
-  Preserve the original v0.31.0 runtime and 32K AR fallback. Linux GPU support
-  remains unvalidated. Always distinguish configured defaults from live state.
+- Engine releases and named runtimes live in config/engines/gufo.json. Windows
+  defaults to the official Gufo v0.37.0 release: 256K + MTP + vision and a
+  258K-token prompt passed; see docs/BENCHMARKS.md#flash-next-windows-v037.
+  Preserve the v0.31.0-wddm runtime (only Windows runtime validated at 512K
+  YaRN, docs/BUILD-WDDM.md) and the original v0.31.0 32K AR fallback. Linux
+  defaults to the validated native v0.31.0 build; v0.37.0 is pinned but not
+  built or tested there. Mark runtimes older than v0.32.0 `legacy_cli`.
+  Always distinguish configured defaults from live state.
 - Resolve model locations from the selected profile. File verification must
   check the opened target length, not link length. Do not assume Windows
   drive-letter links work on Linux.

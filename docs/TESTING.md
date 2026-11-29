@@ -60,7 +60,7 @@ The local HTTP fixtures do not use a GPU or evaluate model quality.
 ## Live API check
 
 ```powershell
-.\windows\Test-Gufo.ps1
+.\windows\Test-Model.ps1
 ```
 
 ```bash

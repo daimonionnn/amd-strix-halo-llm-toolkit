@@ -89,12 +89,44 @@ class ConfigurationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no configured MTP"):
             server_command(Path("engine"), Path("weights"), model, bundle["runtime"])
 
+    def test_named_runtimes_select_binaries_and_pinned_releases(self):
+        engine = json.loads((ROOT / "config/engines/gufo.json").read_text())
+        for platform, installation in engine["platforms"].items():
+            self.assertIn(installation["runtime"], installation["runtimes"])
+            for name, item in installation["runtimes"].items():
+                self.assertIn(item["release"], engine["releases"], f"{platform}/{name}")
+                selected = resolve(platform, "flash-next-gufo", runtime=name)["runtime"]
+                self.assertEqual(selected["engine_runtime"], name)
+                self.assertEqual(selected["binary"], item["binary"])
+                self.assertNotIn("runtimes", selected)
+        with self.assertRaisesRegex(ValueError, "Unknown gufo windows runtime"):
+            resolve("windows", "flash-next-gufo", runtime="v9.9.9")
+
+    def test_deprecated_tuning_flags_reach_only_legacy_runtimes(self):
+        bundle = resolve("windows", "flash-next-gufo")
+        settings = {**bundle["runtime"], "mtp": True, "context": 131072}
+        for legacy in (True, False):
+            command = server_command(Path("gufo"), Path("weights"), bundle["model"], {**settings, "legacy_cli": legacy})
+            self.assertEqual("--prefill-chunk" in command, legacy)
+            self.assertEqual("--draft-tokens" in command, legacy)
+            self.assertIn("--mtp-model", command)
+
+    def test_yarn_is_enabled_only_above_native_context(self):
+        bundle = resolve("windows", "flash-next-gufo")
+        for context, expected in ((262144, False), (524288, True)):
+            command = server_command(Path("gufo"), Path("weights"), bundle["model"],
+                                     {**bundle["runtime"], "context": context})
+            self.assertEqual("--enable-yarn" in command, expected)
+
     @unittest.skipUnless(os.name == "nt" and shutil.which("powershell.exe"), "Windows resolver parity")
     def test_windows_and_python_resolvers_agree(self):
-        command = ". './windows/Project.ps1' -Profile 'flash-next-gufo'; $WindowsConfig | ConvertTo-Json -Compress"
-        result = subprocess.run(["powershell.exe", "-NoProfile", "-Command", command], cwd=ROOT,
-                                text=True, capture_output=True, check=True)
-        self.assertEqual(json.loads(result.stdout), resolve("windows", "flash-next-gufo")["runtime"])
+        engine = json.loads((ROOT / "config/engines/gufo.json").read_text())
+        for runtime in [None, *engine["platforms"]["windows"]["runtimes"]]:
+            argument = f" -Runtime '{runtime}'" if runtime else ""
+            command = f". './windows/Project.ps1' -Profile 'flash-next-gufo'{argument}; $WindowsConfig | ConvertTo-Json -Compress"
+            result = subprocess.run(["powershell.exe", "-NoProfile", "-Command", command], cwd=ROOT,
+                                    text=True, capture_output=True, check=True)
+            self.assertEqual(json.loads(result.stdout), resolve("windows", "flash-next-gufo", runtime=runtime)["runtime"])
 
 
 if __name__ == "__main__":

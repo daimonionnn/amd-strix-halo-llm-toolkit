@@ -16,7 +16,7 @@ if ($listener) {
         if ($existing.app -ne 'strix-halo-dashboard') { throw 'Unexpected application.' }
     } catch { throw "Port $Port belongs to another application. Select another -Port." }
     if ($existing.profile -and $existing.profile -ne $Profile) { throw "The existing dashboard uses profile $($existing.profile). Stop it first or select another -Port." }
-    if ($existing.upstream -and $existing.upstream -ne "http://$($WindowsConfig.host):$ServerPort") {
+    if ($existing.upstream -and $existing.upstream -ne "http://$(Get-ClientHost $WindowsConfig.host):$ServerPort") {
         throw 'The existing dashboard monitors another Gufo address. Stop it first or select another dashboard -Port.'
     }
 } else {

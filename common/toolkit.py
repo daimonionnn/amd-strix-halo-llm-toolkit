@@ -92,6 +92,7 @@ def main(argv=None):
         command.add_argument("--platform", choices=("windows", "linux"),
                              default="windows" if os.name == "nt" else "linux")
         command.add_argument("--profile", help="Named run profile; defaults to config/defaults.json")
+        command.add_argument("--runtime", help="Named engine runtime; defaults to the engine's selected runtime")
         if name == "show":
             command.add_argument("--field", choices=("profile", "log_file"))
         if name != "smoke":
@@ -121,10 +122,12 @@ def main(argv=None):
             item = resolve(args.platform, path.stem)
             result.append({"profile": path.stem, "default": path.stem == default,
                            "model": item["model"]["id"], "engine": item["engine"]["name"],
+                           "runtime": item["runtime"].get("engine_runtime"),
+                           "engine_version": item["runtime"].get("engine_version"),
                            "context": item["runtime"]["context"]})
         print(json.dumps(result, indent=2))
         return
-    bundle = resolve(args.platform, args.profile)
+    bundle = resolve(args.platform, args.profile, runtime=args.runtime)
     model, profile = bundle["model"], bundle["runtime"]
     if args.command == "show":
         print(bundle["profile"] if args.field == "profile" else profile["log_file"] if args.field == "log_file" else json.dumps(bundle, indent=2))
@@ -158,6 +161,10 @@ def main(argv=None):
         verify_files(directory, manifest)
         if not binary.is_file():
             raise ValueError(f"Engine missing: {binary}; see the platform README.")
+        print(f"Model: {model['name']} ({model['repository']})\n"
+              f"Starting {bundle['engine']['name']} {profile.get('engine_version', '')} [{bundle['profile']}]: "
+              f"http://{client_host(profile['host'])}:{profile['port']}/v1 ; context {profile['context']} ; "
+              "stop with Ctrl+C.", flush=True)
         subprocess.run(command, check=True)
     elif args.command == "smoke":
         result = smoke_test(f"http://{client_host(profile['host'])}:{profile['port']}", model["id"])
